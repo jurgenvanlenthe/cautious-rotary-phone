@@ -1,0 +1,28 @@
+# DECISIONS — Architectuur- en productbeslissingen
+
+Formaat: **ADR-nnn — titel** · status · datum. Nieuwe beslissingen onderaan; een herziene
+beslissing krijgt status *vervangen door ADR-xxx*.
+
+| # | Beslissing | Status | Datum |
+|---|---|---|---|
+| 001 | Eén gebruiker; geen sociale functies, betalingen of schaalbaarheidseisen | voorgesteld | 2026-12-06 |
+| 002 | PWA met Next.js (App Router) + TypeScript strict, gehost op Vercel Hobby | voorgesteld | 2026-12-06 |
+| 003 | Supabase (Postgres, Storage, Auth); RLS op alle tabellen ondanks één gebruiker | voorgesteld | 2026-12-06 |
+| 004 | Inloggen met e-mail + eenmalige code (geen magic link: die opent buiten de geïnstalleerde PWA); registratie uit | voorgesteld | 2026-12-06 |
+| 005 | Geen ORM: SQL-migraties via de Supabase CLI + gegenereerde types | voorgesteld | 2026-12-06 |
+| 006 | Schema's `library` (kennis) en `cellar` (persoonlijk) gescheiden | voorgesteld | 2026-12-06 |
+| 007 | Elk inhoudelijk gegeven is een `fact` met herkomst, scope en (verplicht) bron; het paspoort is een afgeleide snapshot | voorgesteld | 2026-12-06 |
+| 008 | Voorraad als gebeurtenissenlog (`inventory_events`), nooit als overschrijfbaar getal | voorgesteld | 2026-12-06 |
+| 009 | Onderzoek in twee stappen: geciteerd dossier (web search/fetch) → gestructureerde extractie; deterministische bronvalidator accepteert alleen URL's die de tools werkelijk teruggaven | voorgesteld | 2026-12-06 |
+| 010 | Geen geautomatiseerde ophaling van criticusinhoud achter een betaalmuur; handmatige criticusreferentie in plaats van API's (geen API's voor particulieren) | voorgesteld | 2026-12-06 |
+| 011 | Achtergrondwerk via takentabel + `after()` in stappen < 300 s; geen wachtrijdienst | voorgesteld | 2026-12-06 |
+| 012 | Systeemcamera via file input; spraak via iOS-toetsenborddictering | voorgesteld | 2026-12-06 |
+| 013 | Standaardmodel `claude-opus-5-5`, configureerbaar; wisselen alleen na evaluatie | voorgesteld | 2026-12-06 |
+| 014 | V1 offline alleen-lezen; geen offline schrijven | voorgesteld | 2026-12-06 |
+| 015 | Design: geen schaduwen, geen gradients, radius 0–2px, crème als papier; serif Newsreader, sans Instrument Sans, mono IBM Plex Mono (te valideren in M1) | voorgesteld | 2026-12-06 |
+| 016 | Bestaande cursusinhoud in deze repository (modules + woordenlijst) wordt de basis van *Wijnkennis* en van uitleg bij vaktermen | voorgesteld | 2026-12-06 |
+| 017 | AI-inschattingen (drinkvenster, structuur, serveren) toegestaan mits gelabeld met onderbouwing — **afhankelijk van open vraag 1** | open | 2026-12-06 |
+| 018 | Supabase Free + eigen versleutelde back-up tijdens de bouw; Pro bij ingebruikname — **afhankelijk van open vraag 2** | open | 2026-12-06 |
+
+Toelichting per beslissing staat in [ARCHITECTURE.md](./ARCHITECTURE.md), [DATAMODEL.md](./DATAMODEL.md),
+[SOURCES.md](./SOURCES.md) en [AI.md](./AI.md).

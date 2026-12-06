@@ -59,3 +59,9 @@ Geen voorkennis nodig. Eén kopje koffie (of thee) per module is voldoende.
 Wijn is landbouw, geografie, scheikunde, geschiedenis en gastronomie tegelijk. Maar je hoeft geen scheikundige te worden om ervan te genieten. Wat je nodig hebt is een **mentaal kader** — een paar haakjes waaraan je elke nieuwe wijn kunt ophangen. Die haakjes bouwen we hier samen.
 
 *Proost, alvast. 🍷*
+
+---
+
+## KURK. — de app
+
+In [`kurk/`](./kurk/README.md) staat het plan voor **KURK. – Tussen Kurk & Kelder**, een persoonlijke wijnapp. De modules en woordenlijst hierboven worden daar de basis van *Wijnkennis*.
