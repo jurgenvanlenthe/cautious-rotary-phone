@@ -22,6 +22,9 @@
 - Weetjes en bruggetjes per wijn (Verdieping): weetje · handig · bruggetje naar verwante wijnen (met link als die in de kelder ligt).
 - Avondbegeleiding: het sommeliergesprek loopt door (wat al gegeten/gedronken is, seizoen, vandaag geopende flessen),
   geeft altijd een beste match om te zoeken en wordt per dag bewaard in `instellingen/avond`.
+- Proefnotities buiten de deur (restaurant, vrienden): via Vandaag, Scan of Proefboek; foto van etiket of wijnkaart
+  (Claude leest naam/producent/kleur, nooit een geraden jaargang), waar, gerecht, cijfer. Telt mee in je smaak, niet in je kelder.
+- Sommelier gebruikt drinkvenster (jaartallen + radar) en je smaakervaringen (lekker én minder lekker, ook buiten de deur).
 - Mijn wijnwinkels (Ontdek): kiezen uit voorstellen of een eigen winkel toevoegen (website + optionele zoeklink met `{q}`);
   zonder zoeklink zoekt KURK. via Google binnen die website.
 - Ontdek: proefboek, kelder in cijfers, export (JSON) en herstel.
@@ -32,7 +35,7 @@
 - `instellingen/avond`: `{datum, turns[]}` (sommeliergesprek van vandaag).
 - `wijnen/<id>.weetjes`: `{items[{soort, tekst, kelderId, check}], datum}`; `paspoort.check` per verdiepingsonderdeel.
 - `instellingen/winkels`: `lijst[{naam, domein, zoekUrl}]` (zolang dit ontbreekt gelden drie voorstellen).
-- `proeverijen/<id>`: `wijnId`, `datum`, `cijfer`, `notitie`, `structuur`, `gerecht`, `gelegenheid`, `pk`, `opnieuw`.
+- `proeverijen/<id>`: `wijnId` (null bij buiten de deur, dan `extern{naam, producent, jaargang, kleur, herkomst}`, `waar`, `fotoId`), `datum`, `cijfer`, `notitie`, `structuur`, `gerecht`, `gelegenheid`, `pk`, `opnieuw`.
 
 ### Bronnenonderzoek (handmatige route)
 Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderzoeken en aanvullen:
@@ -52,3 +55,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 | 2026-12-06 | Koerswijziging naar artifact; V1-light gebouwd, lokaal getest met nagebootste Claude-omgeving en gepubliceerd |
 | 2026-12-06 | Keldermeester: uitleg, geschiktheid, koopadvies met eigen wijnwinkels, doorvragen |
 | 2026-12-06 | Tweede controle op feiten, weetjes en bruggetjes, avondbegeleiding |
+| 2026-12-06 | Proefnotities buiten de deur; drinkvenster en smaakervaringen in sommelieradvies |
