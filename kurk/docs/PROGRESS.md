@@ -16,6 +16,12 @@
 - Keldermeester: legt uit wat een gerecht van een wijn vraagt, kiest uit de eigen voorraad (ids gecontroleerd in code)
   met per fles hoe goed hij past, en geeft koopadvies (stijl, voorbeelden, richtprijs) met zoeklinks naar je eigen
   wijnwinkels als er niets geschikts ligt. Doorvragen kan; het gesprek telt mee in het vervolgantwoord.
+- Zekerheid: weetjes, voorbeeldwijnen en paspoortonderdelen (druiven, verdieping) gaan langs een tweede, aparte
+  Claude-ronde ("feitencontroleur"): *klopt* → "Zeker", *twijfel* → apart als "Niet zeker", *fout* → geschrapt.
+  Bij elk feit een link "Zoek na op internet". De sommelier noemt zelf waar hij niet zeker van is.
+- Weetjes en bruggetjes per wijn (Verdieping): weetje · handig · bruggetje naar verwante wijnen (met link als die in de kelder ligt).
+- Avondbegeleiding: het sommeliergesprek loopt door (wat al gegeten/gedronken is, seizoen, vandaag geopende flessen),
+  geeft altijd een beste match om te zoeken en wordt per dag bewaard in `instellingen/avond`.
 - Mijn wijnwinkels (Ontdek): kiezen uit voorstellen of een eigen winkel toevoegen (website + optionele zoeklink met `{q}`);
   zonder zoeklink zoekt KURK. via Google binnen die website.
 - Ontdek: proefboek, kelder in cijfers, export (JSON) en herstel.
@@ -23,6 +29,8 @@
 ### Datamodel in de artifact-database
 - `wijnen/<id>`: identiteit, `fotoIds`, `aankopen[]`, `gebeurtenissen[]` (bron van de voorraad), `gereserveerd`,
   `paspoort` (+ `herkomst` per onderdeel), `paspoortStatus`, `correcties`, `bronnenVerzoek`, `bronnen[]`.
+- `instellingen/avond`: `{datum, turns[]}` (sommeliergesprek van vandaag).
+- `wijnen/<id>.weetjes`: `{items[{soort, tekst, kelderId, check}], datum}`; `paspoort.check` per verdiepingsonderdeel.
 - `instellingen/winkels`: `lijst[{naam, domein, zoekUrl}]` (zolang dit ontbreekt gelden drie voorstellen).
 - `proeverijen/<id>`: `wijnId`, `datum`, `cijfer`, `notitie`, `structuur`, `gerecht`, `gelegenheid`, `pk`, `opnieuw`.
 
@@ -43,3 +51,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 | 2026-12-06 | Planningsfase (docs) |
 | 2026-12-06 | Koerswijziging naar artifact; V1-light gebouwd, lokaal getest met nagebootste Claude-omgeving en gepubliceerd |
 | 2026-12-06 | Keldermeester: uitleg, geschiktheid, koopadvies met eigen wijnwinkels, doorvragen |
+| 2026-12-06 | Tweede controle op feiten, weetjes en bruggetjes, avondbegeleiding |
