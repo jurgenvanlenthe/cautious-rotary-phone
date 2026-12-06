@@ -33,7 +33,7 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 ## Open punten
 - [ ] Testen op de iPhone in de Claude-app (camera, toestemming voor Claude, foto-upload)
 - [ ] Eigen wijnen invoeren; ervaringen verzamelen
-- [ ] Jurgens vaste wijnwinkels kiezen (nu voorstel: Gall & Gall, Wijnvoordeel, Grapedistrict)
+- [x] Vaste wijnwinkels: Vleck, Vanouds de Zwaan, Chatobi, Utregs Wijnhuis, Kwestie van Smaak, Biltstraat Wijn & Whisky (zoeken via Google `site:`; eigen zoeklinks nog niet gecontroleerd)
 - [ ] Paspoort wordt alleen gemaakt terwijl de app open is; bij sluiten verschijnt het als *onderbroken* en kan het hervat worden
 - [ ] Later: V2-onderdelen (smaak-DNA, menuplanner, vergelijker) in dezelfde pagina
 

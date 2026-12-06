@@ -696,8 +696,8 @@ async function maakPaspoort(id){
 }
 
 /* ---------- Wijnwinkels ---------- */
-const WINKELS=[{naam:'Gall & Gall',domein:'gall.nl'},{naam:'Wijnvoordeel',domein:'wijnvoordeel.nl'},{naam:'Grapedistrict',domein:'grapedistrict.nl'},{naam:'Henri Bloem',domein:'henribloem.nl'},{naam:'Okhuysen',domein:'okhuysen.nl'},{naam:'Wijnbeurs',domein:'wijnbeurs.nl'},{naam:'Mitra',domein:'mitra.nl'}];
-const STARTWINKELS=['gall.nl','wijnvoordeel.nl','grapedistrict.nl'];
+const WINKELS=[{naam:'Vleck Wijnen',domein:'vleck.nl'},{naam:'Vanouds de Zwaan',domein:'vanoudsdezwaan.nl'},{naam:'Chatobi',domein:'chatobi.nl'},{naam:'Utregs Wijnhuis',domein:'utregswijnhuis.nl'},{naam:'Kwestie van Smaak',domein:'kwestievansmaak.nl'},{naam:'Biltstraat Wijn & Whisky',domein:'biltstraatwijnenwhisky.nl'},{naam:'Gall & Gall',domein:'gall.nl'},{naam:'Wijnvoordeel',domein:'wijnvoordeel.nl'},{naam:'Grapedistrict',domein:'grapedistrict.nl'},{naam:'Henri Bloem',domein:'henribloem.nl'},{naam:'Okhuysen',domein:'okhuysen.nl'}];
+const STARTWINKELS=['vleck.nl','vanoudsdezwaan.nl','chatobi.nl','utregswijnhuis.nl','kwestievansmaak.nl','biltstraatwijnenwhisky.nl'];
 const shops=()=>S.shops??WINKELS.filter(x=>STARTWINKELS.includes(x.domein));
 const cleanDom=s=>String(s||'').trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/[\/?#].*$/,'');
 const okDom=d=>typeof d==='string'&&d.length<=80&&/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(d);
