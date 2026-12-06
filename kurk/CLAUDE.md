@@ -7,7 +7,7 @@ Geen SaaS, geen sociale functies, geen Vivino-kloon.
 ## Huidige vorm
 
 KURK. is een **Claude-artifact** (`app/index.html`, slug `6290fa44-6a38-401f-a09c-fdc1bd03fd05`):
-one HTML-pagina met de capabilities `db` (alleen eigenaar), `sample` (met foto's), `assets`,
+één HTML-pagina met de capabilities `db` (alleen eigenaar), `sample` (met foto's), `assets`,
 `downloads` en `dictation`. Geen server, geen API-sleutels. Wijzigen = bestand aanpassen,
 lokaal testen met een nagebootste `window.claude` en opnieuw publiceren naar dezelfde slug.
 De documenten over Next.js/Supabase beschrijven een mogelijke latere eigen app.
