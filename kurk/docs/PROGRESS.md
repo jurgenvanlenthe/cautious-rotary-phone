@@ -46,9 +46,13 @@
 - `instellingen/winkels`: `lijst[{naam, domein, zoekUrl}]` (zolang dit ontbreekt gelden drie voorstellen).
 - `proeverijen/<id>`: `wijnId` (null bij buiten de deur, dan `extern{naam, producent, jaargang, kleur, herkomst}`, `waar`, `fotoId`), `datum`, `cijfer`, `notitie`, `structuur`, `gerecht`, `gelegenheid`, `pk`, `opnieuw`.
 
-### Bronnenonderzoek (handmatige route)
-Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderzoeken en aanvullen:
-`bronnen: [{url, titel, type, geraadpleegd}]` en in `paspoort.herkomst.<veld>` de soort `bron`.
+### Bronnenonderzoek (elke nacht)
+Een geplande taak (03:39 Nederlandse tijd) laat Claude in deze sessie elke nacht tot 3 wijnen met de zoekmachine
+onderzoeken; werkwijze en regels in [ONDERZOEK.md](./ONDERZOEK.md). Resultaat in het wijndocument:
+`bronnen[{url, titel, type, geraadpleegd}]` en `onderzoek{datum, samenvatting, velden, verdieping, feiten, afwijkend, nietGevonden}`.
+In de app: `pp()` kiest correctie → `onderzoek.velden` → paspoort; Verdieping toont *Uit de bronnen* met genummerde
+links, Essentie een regel *Bronnen*. Gemarkeerde wijnen (`bronnenVerzoek`) gaan voor. Eerste run met de hand op
+6 december: Matsu El Viejo 2021 en La Croix Saint Christophe 2022.
 
 ## Testen
 `kurk/test/` bevat een nagebootste Claude-omgeving met testkelder: `node func.js` (functioneel) en `node tour.js [dark]` (schermafdrukken). Zie `test/README.md`.
@@ -58,6 +62,7 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 - [ ] Eigen wijnen invoeren; ervaringen verzamelen
 - [x] Vaste wijnwinkels: Vleck, Vanouds de Zwaan, Chatobi, Utregs Wijnhuis, Kwestie van Smaak, Biltstraat Wijn & Whisky (zoeken via Google `site:`; eigen zoeklinks nog niet gecontroleerd)
 - [ ] Paspoort wordt alleen gemaakt terwijl de app open is; bij sluiten verschijnt het als *onderbroken* en kan het hervat worden
+- [ ] Directe paginabezoeken (WebFetch) zijn in deze omgeving geblokkeerd; onderzoek leunt op zoekresultaten
 - [ ] Volgende ronde (voorgesteld): menuplanner met klaarzet-tijdlijn, "Wat kook ik hierbij?", smaakprofiel, druivenpaspoort, weetje van de dag, Vandaag per moment, mildere labels
 
 ## Logboek
@@ -71,3 +76,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 | 2026-12-06 | Snel scoren, wijnkaartfoto, "Hoe was hij?"-herinnering, verlanglijst |
 | 2026-12-06 | Proefrondes (`test/`): zijwaarts scrollen opgelost, kleinere foto op wijnpagina, rustiger Scan-keuzes, compacte winkellinks, sommelier scrolt naar antwoord, mildere zekerheidslabels, snelkoppelingen op Vandaag, welkomstscherm, verse data in corrigeer/voorraad/open |
 | 2026-12-06 | Ongedaan maken na scannen en openen; klaar-scherm toont wijn en paspoortstatus |
+| 2026-12-06 | Nachtelijk bronnenonderzoek: weergave in de app, werkwijze (ONDERZOEK.md), eerste twee wijnen onderzocht; afgekapte paspoortteksten opgelost |
