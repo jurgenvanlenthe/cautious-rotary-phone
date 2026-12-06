@@ -30,6 +30,19 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
  ok('verwijderd → terug naar kelder',pg.url().endsWith('#kelder')&&!(await pg.textContent('#kel-list')).includes('Cauquenina'));
  // export
  await pg.click('nav a[data-v=ontdek]');await pg.waitForTimeout(200);await pg.click('#o-exp');await pg.waitForTimeout(200);ok('export toast',(await pg.textContent('#toast')).includes('Export'));
+ // ongedaan maken: extra aankoop (duplicaat)
+ const voorraad=async id=>pg.evaluate(id=>JSON.parse(sessionStorage.getItem('mockdb')).wijnen.find(x=>x[0]===id)?.[1]?.voorraad,id);
+ const v0=await voorraad('w1');
+ await pg.goto('http://localhost:8765/index.html#scan');await pg.waitForTimeout(400);
+ await pg.setInputFiles('input[data-shot][capture]',{name:'e.jpg',mimeType:'image/jpeg',buffer:fs.readFileSync('img/w1.jpg')});await pg.waitForSelector('[data-kies]');await pg.click('[data-kies="0"]');await pg.click('#add-go');await pg.waitForSelector('[data-s=undo]');
+ ok('na scan: voorraad +1',await voorraad('w1')===v0+1);await pg.click('[data-s=undo]');await pg.waitForTimeout(300);ok('ongedaan: voorraad terug ('+v0+')',await voorraad('w1')===v0);
+ // ongedaan maken: nieuwe wijn (handmatig), terwijl paspoort op de achtergrond loopt
+ await pg.click('[data-s=hand]');await pg.waitForSelector('#f-add');await pg.fill('[name=producent]','Testhuis');await pg.fill('[name=naam]','Proefwijn');await pg.click('#add-go');await pg.waitForSelector('[data-s=undo]');
+ const nieuw=async()=>pg.evaluate(()=>JSON.parse(sessionStorage.getItem('mockdb')).wijnen.filter(x=>x[1].producent==='Testhuis').length);
+ ok('nieuwe wijn opgeslagen',await nieuw()===1);await pg.click('[data-s=undo]');await pg.waitForTimeout(1200);ok('ongedaan: nieuwe wijn weg en komt niet terug',await nieuw()===0);
+ // ongedaan maken: fles geopend
+ const v1=await voorraad('w1');await pg.goto('http://localhost:8765/index.html#wijn-w1');await pg.waitForTimeout(400);await pg.click('[data-act=open]');await pg.click('#f-open button.btn');await pg.waitForSelector('#p-undo');
+ ok('geopend: voorraad −1',await voorraad('w1')===v1-1);await pg.click('#p-undo');await pg.waitForTimeout(300);ok('teruggezet: voorraad weer '+v1,await voorraad('w1')===v1);
  // horizontale overflow op alle schermen
  for(const h of ['vandaag','kelder','wijn-w1','sommelier','ontdek','scan']){await pg.goto('http://localhost:8765/index.html#'+h);await pg.waitForTimeout(350);if(h==='wijn-w1'){for(const sg of ['essentie','sommelier','verdieping','mijn']){await pg.click(`[data-seg=${sg}]`);const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h}/${sg} (${ov})`,ov<=0)}}else{const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h} (${ov})`,ov<=0)}}
  // lege kelder

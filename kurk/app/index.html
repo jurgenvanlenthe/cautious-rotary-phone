@@ -332,7 +332,7 @@ const ORDER=Object.keys(RAD);
 const FORMATEN=[[375,'Halve fles (37,5 cl)'],[500,'50 cl'],[750,'Fles (75 cl)'],[1500,'Magnum (1,5 l)'],[3000,'Dubbele magnum (3 l)']];
 
 let db=null,assets=null,sample=null,downloads=null,dict=null,canImg=false,dictTarget=null;
-const S={wines:[],tastings:[],loaded:false,view:'vandaag',cur:null,seg:'essentie',img:0,filter:'alles',q:'',sort:'urgentie',scan:{stap:'start',fotos:[]},somm:null,shops:null,wish:[],kaart:null,busy:{},pend:{}};
+const S={wines:[],tastings:[],loaded:false,view:'vandaag',cur:null,seg:'essentie',img:0,filter:'alles',q:'',sort:'urgentie',scan:{stap:'start',fotos:[]},somm:null,shops:null,wish:[],kaart:null,gone:new Set(),busy:{},pend:{}};
 
 /* ---------- domein ---------- */
 const stock=w=>(w.gebeurtenissen||[]).reduce((a,e)=>a+(Number(e.delta)||0),0);
@@ -360,8 +360,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeShe
 /* ---------- opslag ---------- */
 const chains={};
 const latest=id=>{const a=S.wines.find(x=>x.id===id),b=S.pend[id];return !a?b:!b?a:((b.gewijzigd||0)>(a.gewijzigd||0)?b:a)};
-function saveWine(w){const id=w.id;const data=structuredClone(w);delete data.id;data.voorraad=stock(w);data.gewijzigd=Math.max(Date.now(),(latest(id)?.gewijzigd||0)+1);S.pend[id]={...structuredClone(data),id};const p=(chains[id]||Promise.resolve()).then(()=>db.collection('wijnen').doc(id).set(data));chains[id]=p.catch(()=>{});return p}
-async function patchWine(id,ch){const w=latest(id);if(!w)return;await saveWine({...structuredClone(w),...ch,id})}
+function saveWine(w){const id=w.id;if(S.gone.has(id))return Promise.resolve();const data=structuredClone(w);delete data.id;data.voorraad=stock(w);data.gewijzigd=Math.max(Date.now(),(latest(id)?.gewijzigd||0)+1);S.pend[id]={...structuredClone(data),id};const p=(chains[id]||Promise.resolve()).then(()=>db.collection('wijnen').doc(id).set(data));chains[id]=p.catch(()=>{});return p}
+async function removeWine(id){S.gone.add(id);delete S.pend[id];S.wines=S.wines.filter(x=>x.id!==id);await db.collection('wijnen').doc(id).delete()}
+async function patchWine(id,ch){if(S.gone.has(id))return;const w=latest(id);if(!w)return;await saveWine({...structuredClone(w),...ch,id})}
 function saveTasting(t){const data=structuredClone(t);delete data.id;return db.collection('proeverijen').doc(t.id).set(data)}
 async function shrink(file,max=1400){let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{bmp=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}const w=bmp.width,h=bmp.height,s=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(ok=>c.toBlob(ok,'image/jpeg',.84))}
 
@@ -521,7 +522,7 @@ function openSheet(w){
  ${w.paspoort?`<div class="serve"><div><b>${esc(temp)}</b><span>Temperatuur</span></div><div><b>${esc(sv.decanteren||'—')}</b><span>Decanteren</span></div><div><b>${esc(sv.glas||'—')}</b><span>Glas</span></div></div>`:''}
  ${vrij<=0?`<div class="notice">Let op: ${reserved(w)===1?'deze fles is':'deze flessen zijn'} gereserveerd${w.gereserveerd?.reden?' voor '+esc(w.gereserveerd.reden):''}.</div>`:''}
  <form class="form" id="f-open"><label>Wat gebeurt er met de fles?<select name="type"><option value="geopend">Geopend</option><option value="weggegeven">Weggegeven</option><option value="kapot">Kapot of kurk</option></select></label><label>Notitie (optioneel)<input name="notitie" placeholder="Bijv. etentje bij Marieke"></label><button class="btn">Bevestig — voorraad −1</button></form>`,b=>{
-  $('#f-open',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const x=structuredClone(latest(w.id)||w);x.gebeurtenissen=[...(x.gebeurtenissen||[]),{id:uid(),datum:today(),type:f.type,delta:-1,notitie:str(f.notitie,200)||''}];if(vrij<=0&&x.gereserveerd)x.gereserveerd={...x.gereserveerd,aantal:Math.max(0,(+x.gereserveerd.aantal||0)-1)};try{await saveWine(x);if(f.type==='geopend'){proefSheet(w.id,true)}else{closeSheet();toast('Voorraad bijgewerkt.')}}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}});
+  $('#f-open',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const x=structuredClone(latest(w.id)||w);const eId=uid(),oudRes=structuredClone(x.gereserveerd??null);x.gebeurtenissen=[...(x.gebeurtenissen||[]),{id:eId,datum:today(),type:f.type,delta:-1,notitie:str(f.notitie,200)||''}];if(vrij<=0&&x.gereserveerd)x.gereserveerd={...x.gereserveerd,aantal:Math.max(0,(+x.gereserveerd.aantal||0)-1)};try{await saveWine(x);if(f.type==='geopend'){proefSheet(w.id,{eId,oudRes})}else{closeSheet();toast('Voorraad bijgewerkt.')}}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}});
  });
 }
 function lists(){const sup=new Set(),loc=new Set();S.wines.forEach(w=>(w.aankopen||[]).forEach(a=>{a.leverancier&&sup.add(a.leverancier);a.locatie&&loc.add(a.locatie)}));return`<datalist id="dl-sup">${[...sup].map(s=>`<option value="${esc(s)}">`).join('')}</datalist><datalist id="dl-loc">${[...loc].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`}
@@ -561,7 +562,7 @@ function voorraadSheet(w){sheet(`${head('Voorraad corrigeren')}<form class="form
 function bronSheet(w){sheet(`${head('Bronnenonderzoek')}<p>Claude kan binnen KURK. niet op internet zoeken. Daarom werkt bronnenonderzoek in twee stappen:</p><ol style="padding-left:20px;margin:0 0 12px"><li>Markeer hier de wijn.</li><li>Zeg in een gesprek met Claude: <i>“Onderzoek de gemarkeerde wijnen in KURK. met bronnen.”</i> Claude zoekt dan bij producent en herkomstorganisaties en zet de gevonden bronnen met link in het paspoort.</li></ol><div class="acts"><button class="btn grow" id="b-on">${w.bronnenVerzoek?'Markering opheffen':'Markeer deze wijn'}</button></div>`,b=>{
  $('#b-on',b).addEventListener('click',async()=>{await patchWine(w.id,{bronnenVerzoek:!w.bronnenVerzoek});closeSheet();toast(w.bronnenVerzoek?'Markering opgeheven.':'Gemarkeerd voor bronnenonderzoek.')})})}
 function delSheet(w){sheet(`${head('Verwijderen?')}<p>${esc(title(w))} ${esc(jg(w))} verdwijnt met paspoort en voorraadhistorie uit je kelder. Proefnotities blijven bewaard. Tip: een lege fles hoort in het Archief; verwijderen is alleen voor vergissingen.</p><div class="acts"><button class="danger grow" id="d-ok">Ja, verwijder</button><button class="btn2" data-close>Annuleer</button></div>`,b=>{
- $('#d-ok',b).addEventListener('click',async()=>{try{await db.collection('wijnen').doc(w.id).delete();closeSheet();location.hash='kelder';toast('Verwijderd.')}catch{toast('Verwijderen lukte niet.')}})})}
+ $('#d-ok',b).addEventListener('click',async()=>{try{await removeWine(w.id);closeSheet();location.hash='kelder';toast('Verwijderd.')}catch{toast('Verwijderen lukte niet.')}})})}
 
 /* ---------- proefnotitie ---------- */
 const PTAGS=['fris','fruitig','sappig','stevig','zacht','kruidig','hout','elegant','complex','zoetig','wauw!'];
@@ -572,7 +573,7 @@ function proefSheet(wid,na,extern,pre={}){
  const opts=S.wines.slice().sort((a,b)=>title(a).localeCompare(title(b),'nl')).map(x=>`<option value="${esc(x.id)}" ${x.id===wid?'selected':''}>${esc(title(x))} ${esc(jg(x))}</option>`).join('');
  const st={cijfer:pre.cijfer||null,structuur:null,foto:null,tags:new Set(),opnieuw:''};
  const v=k=>esc(pre[k]||'');
- sheet(`${head(na?'Proost. Hoe was hij?':'Hoe is hij?')}${na?`<p class="mute" style="margin-top:-2px">Voorraad bijgewerkt. Even scoren? Kan ook later.</p>`:''}
+ sheet(`${head(na?'Proost. Hoe was hij?':'Hoe is hij?')}${na?`<p class="mute" style="margin-top:-2px">Voorraad bijgewerkt. Even scoren? Kan ook later.</p>`:''}${na?.eId?'<p style="margin:-6px 0 6px"><button type="button" class="lnk small" id="p-undo" style="padding:0">Toch niet geopend? Zet terug</button></p>':''}
  <form class="form" id="f-proef">${w?`<input type="hidden" name="wijnId" value="${esc(w.id)}"><p style="margin:0;font:500 19px var(--serif)">${esc(title(w))} ${esc(jg(w))}</p>`:`<div class="tabs" style="grid-template-columns:1fr 1fr;position:static"><button type="button" data-ext="0" class="${ext?'':'on'}">Uit mijn kelder</button><button type="button" data-ext="1" class="${ext?'on':''}">Ergens anders</button></div>
  <div id="p-kel" ${ext?'hidden':''}><label>Wijn<select name="wijnId"><option value="">Kies een wijn</option>${opts}</select></label></div>
  <div id="p-ext" class="form" style="margin:0" ${ext?'':'hidden'}>
@@ -592,6 +593,7 @@ function proefSheet(wid,na,extern,pre={}){
  </div></details>
  <button class="btn">Bewaar</button></form>`,b=>{
   const form=$('#f-proef',b);
+  $('#p-undo',b)?.addEventListener('click',async()=>{const x0=latest(wid);if(!x0)return;const x=structuredClone(x0);x.gebeurtenissen=(x.gebeurtenissen||[]).filter(e=>e.id!==na.eId);x.gereserveerd=na.oudRes;try{await saveWine(x);closeSheet();toast('Teruggezet: de fles staat weer in je kelder.')}catch{toast('Terugzetten lukte niet.')}});
   const tog=(sel,fn)=>$$(sel,b).forEach(x=>x.addEventListener('click',()=>fn(x)));
   tog('[data-ext]',x=>{ext=x.dataset.ext==='1';$$('[data-ext]',b).forEach(y=>y.classList.toggle('on',y===x));$('#p-kel',b).hidden=ext;$('#p-ext',b).hidden=!ext;$('#p-ext2',b).hidden=!ext;$('#p-ext3',b).hidden=!ext});
   tog('[data-sc]',x=>{st.cijfer=+x.dataset.sc;$$('[data-sc]',b).forEach(y=>{const on=+y.dataset.sc===st.cijfer;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)})});
@@ -675,12 +677,13 @@ function rScan(){
   bindStepper(el);bindNV(el);const fs=$('[name=formaat]',el);if(fs&&k.formaat)fs.value=k.formaat;
   $('#f-add').addEventListener('submit',saveScan);
  }else if(sc.stap==='klaar'){
-  const w=S.wines.find(x=>x.id===sc.saved);
-  el.innerHTML=`<h1 style="margin-top:18px">In je kelder.</h1><p class="lead" style="margin-top:10px">${w?esc(title(w))+' '+esc(jg(w)):''}</p><p class="mute">${S.busy[sc.saved]?'<span class="spin"></span>De keldermeester zoekt het verhaal erbij. Je mag gewoon verder; laat KURK. wel open tot het paspoort klaar is.':w?.paspoort?'Het paspoort stond al klaar.':''}</p><div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#wijn-${esc(sc.saved)}">Naar het paspoort</a><button class="btn2" data-s="reset">Nog een fles</button></div>`;
+  const w=latest(sc.saved);
+  el.innerHTML=`<h1 style="margin-top:18px">In je kelder.</h1><p class="lead" style="margin-top:10px">${w?esc(title(w))+' '+esc(jg(w)):''}</p><p class="mute">${S.busy[sc.saved]?'<span class="spin"></span>De keldermeester zoekt het verhaal erbij. Je mag gewoon verder; laat KURK. wel open tot het paspoort klaar is.':w?.paspoort?'Het paspoort stond al klaar.':''}</p><div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#wijn-${esc(sc.saved)}">Naar het paspoort</a><button class="btn2" data-s="reset">Nog een fles</button></div>${sc.undo?`<p style="margin-top:18px"><button class="lnk" data-s="undo" style="padding:0">Vergissing? Ongedaan maken</button></p>`:''}`;
  }
 }
 $('#v-scan').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){const s=b.dataset.s,sc=S.scan;
  if(s==='extern'){proefSheet(null,false,true);return}
+ if(s==='undo'){undoScan();return}
  if(s==='reset'){sc.ctl?.abort();S.scan={stap:'start',fotos:[]}}
  else if(s==='tekst')sc.stap='tekst';
  else if(s==='hand'){sc.kand=sc.res?.kandidaten?.[0]||{};sc.res=null;sc.dup=null;sc.stap='gegevens'}
@@ -732,10 +735,18 @@ async function saveScan(e){
    else{nieuw=true;w={id:uid(),producent:id0.producent,naam:id0.naam,cuvee:id0.cuvee||null,appellatie:id0.appellatie||null,regio:id0.regio||null,land:id0.land||null,kleur:id0.kleur||'rood',jaargang:id0.jaargang||null,nv:!!id0.nv,fotoIds:ids,aankopen:[a],gebeurtenissen:[ev],bewarenVoor:str(f.bewarenVoor,200)||'',paspoort:null,paspoortStatus:'geen',correcties:{},gereserveerd:null,bronnenVerzoek:false,aangemaakt:Date.now()}}}
   await saveWine(w);
   const wi=(S.scanWish&&S.wish.find(x=>x.id===S.scanWish))||wishFor(w);S.scanWish=null;if(wi){delWish(wi.id);toast(`„${wi.naam}” van je verlanglijst gehaald.`)}
+  sc.undo={id:w.id,nieuw,aId:a.id,eId:ev.id,fotoIds:ids,wish:wi?structuredClone(wi):null};
   sc.saved=w.id;sc.stap='klaar';sc.err='';rScan();
-  if(nieuw&&sample)maakPaspoort(w.id).then(()=>{if(S.view==='scan'&&S.scan===sc)rScan()});
+  if(nieuw&&sample){const pp0=maakPaspoort(w.id);rScan();pp0.then(()=>{if(S.view==='scan'&&S.scan===sc)rScan()})}
  }catch(err){sc.err='Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw.';btn.disabled=false;btn.textContent='Opslaan in kelder';rScan()}
 }
+
+async function undoScan(){const sc=S.scan,u=sc.undo;if(!u)return;sc.undo=null;
+ try{if(u.nieuw)await removeWine(u.id);
+  else{const w=latest(u.id);if(w){const x=structuredClone(w);x.aankopen=(x.aankopen||[]).filter(a=>a.id!==u.aId);x.gebeurtenissen=(x.gebeurtenissen||[]).filter(e=>e.id!==u.eId);x.fotoIds=(x.fotoIds||[]).filter(f=>!u.fotoIds.includes(f));await saveWine(x)}}
+  if(u.wish&&db){const c=structuredClone(u.wish),id=c.id;delete c.id;S.wish=[...S.wish,u.wish];db.collection('verlanglijst').doc(id).set(c).catch(()=>{})}
+  S.scan={stap:'start',fotos:[]};rScan();toast(u.nieuw?'Ongedaan: de wijn staat niet meer in je kelder.':'Ongedaan: de aankoop is teruggedraaid.')}
+ catch{sc.undo=u;toast('Ongedaan maken lukte niet. Probeer het opnieuw.')}}
 
 /* ---------- paspoort maken ---------- */
 const HK_KEYS=['karakter','stijl','druiven','structuur','aromas','serveren','spijs','bewaren','drinkvenster','verdieping'];
@@ -780,7 +791,7 @@ async function checkPass(c,w){const cl=[],map=[];
 async function maakPaspoort(id){
  if(!sample||S.busy[id])return;const w0=latest(id);if(!w0)return;
  S.busy[id]=true;onData();
- try{await patchWine(id,{paspoortStatus:'bezig'});const p=await sample.json(passPrompt(w0),{modelTier:'complex'});const clean=cleanPass(p);await checkPass(clean,w0);await patchWine(id,{paspoort:clean,paspoortStatus:'klaar',paspoortDatum:today()});toast('Paspoort klaar: '+title(w0))}
+ try{await patchWine(id,{paspoortStatus:'bezig'});const p=await sample.json(passPrompt(w0),{modelTier:'complex'});const clean=cleanPass(p);await checkPass(clean,w0);await patchWine(id,{paspoort:clean,paspoortStatus:'klaar',paspoortDatum:today()});if(!S.gone.has(id))toast('Paspoort klaar: '+title(w0))}
  catch(e){try{await patchWine(id,{paspoortStatus:'fout'})}catch{}toast(errCopy(e))}
  finally{delete S.busy[id];onData()}
 }

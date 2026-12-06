@@ -32,6 +32,8 @@
   met je smaak erbij; "Scoor deze wijn" vult de proefnotitie vooraf in.
 - Verlanglijst (`verlanglijst/<id>`): vanuit koopadvies, de wijnkaart en automatisch bij "Weer kopen? Ja" (wijn buiten de deur, of
   kelderwijn die bijna op is). Met winkellinks; bij inscannen van een passende fles gaat hij vanzelf van de lijst.
+- Ongedaan maken: direct na scannen ("Vergissing? Ongedaan maken": nieuwe wijn weg, of extra aankoop teruggedraaid, verlanglijst hersteld)
+  en na openen ("Toch niet geopend? Zet terug"). Verwijderde wijnen kunnen niet terugkomen door een nog lopend paspoort.
 - Mijn wijnwinkels (Ontdek): kiezen uit voorstellen of een eigen winkel toevoegen (website + optionele zoeklink met `{q}`);
   zonder zoeklink zoekt KURK. via Google binnen die website.
 - Ontdek: proefboek, kelder in cijfers, export (JSON) en herstel.
@@ -68,3 +70,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 | 2026-12-06 | Proefnotities buiten de deur; drinkvenster en smaakervaringen in sommelieradvies |
 | 2026-12-06 | Snel scoren, wijnkaartfoto, "Hoe was hij?"-herinnering, verlanglijst |
 | 2026-12-06 | Proefrondes (`test/`): zijwaarts scrollen opgelost, kleinere foto op wijnpagina, rustiger Scan-keuzes, compacte winkellinks, sommelier scrolt naar antwoord, mildere zekerheidslabels, snelkoppelingen op Vandaag, welkomstscherm, verse data in corrigeer/voorraad/open |
+| 2026-12-06 | Ongedaan maken na scannen en openen; klaar-scherm toont wijn en paspoortstatus |
