@@ -25,6 +25,13 @@
 - Proefnotities buiten de deur (restaurant, vrienden): via Vandaag, Scan of Proefboek; foto van etiket of wijnkaart
   (Claude leest naam/producent/kleur, nooit een geraden jaargang), waar, gerecht, cijfer. Telt mee in je smaak, niet in je kelder.
 - Sommelier gebruikt drinkvenster (jaartallen + radar) en je smaakervaringen (lekker én minder lekker, ook buiten de deur).
+- Snel scoren: groot cijfer, tikwoorden (fris, sappig, elegant, wauw!…), "Weer drinken of kopen?", optionele notitie;
+  de rest onder "Meer". Claude ordent een notitie op de achtergrond (alleen uit je eigen woorden).
+- "Hoe was hij?": fles geopend maar niet gescoord → Vandaag vraagt het 1–4 dagen later (één tik op een cijfer; "Niet scoren" onthoudt het).
+- Wijnkaart: in de sommelier 1–4 foto's van een restaurantkaart → beste match, veilige keuze en avontuurlijk, uitsluitend van de kaart,
+  met je smaak erbij; "Scoor deze wijn" vult de proefnotitie vooraf in.
+- Verlanglijst (`verlanglijst/<id>`): vanuit koopadvies, de wijnkaart en automatisch bij "Weer kopen? Ja" (wijn buiten de deur, of
+  kelderwijn die bijna op is). Met winkellinks; bij inscannen van een passende fles gaat hij vanzelf van de lijst.
 - Mijn wijnwinkels (Ontdek): kiezen uit voorstellen of een eigen winkel toevoegen (website + optionele zoeklink met `{q}`);
   zonder zoeklink zoekt KURK. via Google binnen die website.
 - Ontdek: proefboek, kelder in cijfers, export (JSON) en herstel.
@@ -46,7 +53,7 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 - [ ] Eigen wijnen invoeren; ervaringen verzamelen
 - [x] Vaste wijnwinkels: Vleck, Vanouds de Zwaan, Chatobi, Utregs Wijnhuis, Kwestie van Smaak, Biltstraat Wijn & Whisky (zoeken via Google `site:`; eigen zoeklinks nog niet gecontroleerd)
 - [ ] Paspoort wordt alleen gemaakt terwijl de app open is; bij sluiten verschijnt het als *onderbroken* en kan het hervat worden
-- [ ] Later: V2-onderdelen (smaak-DNA, menuplanner, vergelijker) in dezelfde pagina
+- [ ] Volgende ronde (voorgesteld): menuplanner met klaarzet-tijdlijn, "Wat kook ik hierbij?", smaakprofiel, druivenpaspoort, weetje van de dag, Vandaag per moment, mildere labels
 
 ## Logboek
 | Datum | Wat |
@@ -56,3 +63,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 | 2026-12-06 | Keldermeester: uitleg, geschiktheid, koopadvies met eigen wijnwinkels, doorvragen |
 | 2026-12-06 | Tweede controle op feiten, weetjes en bruggetjes, avondbegeleiding |
 | 2026-12-06 | Proefnotities buiten de deur; drinkvenster en smaakervaringen in sommelieradvies |
+| 2026-12-06 | Snel scoren, wijnkaartfoto, "Hoe was hij?"-herinnering, verlanglijst |

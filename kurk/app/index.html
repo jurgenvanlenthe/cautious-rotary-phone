@@ -210,6 +210,17 @@ details.more[open]>summary{margin-bottom:8px}
 .scores{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
 .scores button{min-height:48px;padding:0;border:1px solid var(--line);font:400 20px var(--serif)}
 .scores button.on{background:var(--bord);color:var(--onb);border-color:var(--bord)}
+.scores.big button{min-height:54px;font-size:22px}
+details.meer summary{cursor:pointer;color:var(--kob);font-size:14px;min-height:40px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+label.btn2.plain{display:inline-flex;align-items:center;padding:0 14px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
+.hid{position:absolute;width:1px;height:1px;opacity:0}
+.nudge{border:1px solid var(--line);background:var(--pap);padding:14px;margin-top:16px}
+.nudge h2{font-size:22px;margin:2px 0 4px}
+.nudge .scores button{min-height:44px;font-size:18px;background:var(--bg)}
+.kaartbar{margin-top:14px;padding:12px 14px;border:1px dashed var(--line);background:var(--pap)}
+.kthumbs{display:flex;gap:6px;margin:8px 0}.kthumbs img{width:54px;height:72px;object-fit:cover;border:1px solid var(--line)}
+.kcard{padding:14px 0;border-top:1px solid var(--line)}.kcard h3{font-size:21px;margin:2px 0 4px}
+.wish{padding:14px 0;border-top:1px solid var(--line)}.wish h3{font-size:20px;margin:0 0 4px}
 .mic{border:1px solid var(--line);width:46px;padding:0}.mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;font-size:15px;max-width:calc(100vw - 24px);display:none}
 #toast.show{display:block}
@@ -260,6 +271,7 @@ details.more[open]>summary{margin-bottom:8px}
  <p class="mute" style="margin-top:8px">Vertel wat je eet, wat je al gedronken hebt en hoe de avond eruitziet. De Keldermeester legt uit wat erbij past, kiest uit je eigen voorraad en noemt de beste match om bij je winkels te zoeken. Het gesprek loopt de hele avond door.</p>
  <form id="somm-form" class="ask"><input id="somm-q" placeholder="Bijv. biefstuk met pepersaus" aria-label="Je vraag aan de Keldermeester" autocomplete="off"><button class="btn" id="somm-go">Vraag</button></form>
  <div class="chips qchips" id="somm-chips"></div>
+ <div id="somm-kaart"></div>
  <div id="somm-out" class="answer" aria-live="polite"></div>
 </section>
 
@@ -306,7 +318,7 @@ const ORDER=Object.keys(RAD);
 const FORMATEN=[[375,'Halve fles (37,5 cl)'],[500,'50 cl'],[750,'Fles (75 cl)'],[1500,'Magnum (1,5 l)'],[3000,'Dubbele magnum (3 l)']];
 
 let db=null,assets=null,sample=null,downloads=null,dict=null,canImg=false,dictTarget=null;
-const S={wines:[],tastings:[],loaded:false,view:'vandaag',cur:null,seg:'essentie',img:0,filter:'alles',q:'',sort:'urgentie',scan:{stap:'start',fotos:[]},somm:null,shops:null,busy:{},pend:{}};
+const S={wines:[],tastings:[],loaded:false,view:'vandaag',cur:null,seg:'essentie',img:0,filter:'alles',q:'',sort:'urgentie',scan:{stap:'start',fotos:[]},somm:null,shops:null,wish:[],kaart:null,busy:{},pend:{}};
 
 /* ---------- domein ---------- */
 const stock=w=>(w.gebeurtenissen||[]).reduce((a,e)=>a+(Number(e.delta)||0),0);
@@ -367,6 +379,9 @@ function rVandaag(){
  const bezig=S.wines.filter(w=>S.busy[w.id]);
  if(bezig.length)h+=`<div class="notice"><span class="spin"></span>De keldermeester leest zich in over ${esc(bezig.map(title).join(', '))}. Laat KURK. even open.</div>`;
  if(wacht.length&&sample)h+=`<div class="notice">${wacht.length===1?'Eén wijn heeft':wacht.length+' wijnen hebben'} nog geen paspoort. <button class="lnk" id="mk-all">Maak ${wacht.length===1?'het':'ze'} nu</button></div>`;
+ const dagen=d=>Math.round((Date.parse(today())-Date.parse(d))/864e5);
+ const naV=S.wines.map(w=>({w,op:(w.gebeurtenissen||[]).filter(e=>e.type==='geopend').map(e=>e.datum).sort().pop()})).filter(({w,op})=>op&&op<today()&&dagen(op)<=4&&w.nagevraagd!==op&&!S.tastings.some(t=>t.wijnId===w.id&&(t.datum||'')>=op)).slice(0,2);
+ h+=naV.map(({w,op})=>`<div class="nudge"><p class="lab" style="margin:0">Nog even scoren</p><h2>Hoe was de ${esc(title(w))} ${esc(jg(w))}?</h2><p class="mute small" style="margin:0 0 10px">Geopend ${dagen(op)===1?'gisteren':esc(fmtD(op))}. Tik een cijfer.</p><div class="scores">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button data-qs="${esc(w.id)}" data-v="${i}">${i}</button>`).join('')}</div><button class="lnk" data-qskip="${esc(w.id)}" data-op="${esc(op)}" style="padding:0;margin-top:8px">Niet scoren</button></div>`).join('');
  if(!S.wines.length){el.innerHTML=h+`<hr class="rule"><p class="empty">Je kelder is nog leeg. Scan je eerste fles en KURK. zoekt het verhaal erbij.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#scan">Scan een fles</a>`;bindToday();return}
  h+=`<hr class="rule"><p class="lab">De Keldermeester</p><h2>Wat eten we vanavond?</h2><form class="ask" id="t-ask"><input id="t-q" placeholder="Vertel wat er op tafel komt" aria-label="Wat eten we vanavond?" autocomplete="off"><button class="btn">Vraag</button></form>`;
  const cnt={};rs.forEach(x=>cnt[x.r]=(cnt[x.r]||0)+stock(x.w));
@@ -473,7 +488,7 @@ function seg(w,n,r){
  return h;
 }
 const tName=t=>{const w=S.wines.find(x=>x.id===t.wijnId);if(w)return`${title(w)} ${jg(w)}`.trim();const x=t.extern;return x?`${x.naam||'Wijn'}${x.jaargang?' '+x.jaargang:''}${x.producent?' ('+x.producent+')':''}`:'Onbekende wijn'};
-function tRow(t){const w=S.wines.find(x=>x.id===t.wijnId);const x=t.extern;return`<div class="tasting"><span class="score">${esc(t.cijfer??'–')}</span><div><b style="font:500 18px var(--serif)">${w?`<a href="#wijn-${esc(w.id)}" style="color:inherit;text-decoration:none">${esc(title(w))} ${esc(jg(w))}</a>`:esc(tName(t))}</b>${x?`<div class="small" style="color:var(--kob)">Buiten de deur${t.waar?' · '+esc(t.waar):''}${x.kleur?' · '+esc(KL[x.kleur]):''}${x.herkomst?' · '+esc(x.herkomst):''}</div>`:''}<div class="mute small">${esc(fmtD(t.datum))}${t.gerecht?' · '+esc(t.gerecht):''}${t.gelegenheid?' · '+esc(t.gelegenheid):''}${t.opnieuw?' · opnieuw kopen: '+esc(t.opnieuw):''}</div>${t.notitie?`<p style="margin:6px 0 0;font:italic 400 16px/1.5 var(--serif)">${esc(t.notitie)}</p>`:''}${t.structuur?.aromas?.length?`<div class="aro" style="margin-top:6px">${t.structuur.aromas.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}</div></div>`}
+function tRow(t){const w=S.wines.find(x=>x.id===t.wijnId);const x=t.extern;return`<div class="tasting"><span class="score">${esc(t.cijfer??'–')}</span><div><b style="font:500 18px var(--serif)">${w?`<a href="#wijn-${esc(w.id)}" style="color:inherit;text-decoration:none">${esc(title(w))} ${esc(jg(w))}</a>`:esc(tName(t))}</b>${x?`<div class="small" style="color:var(--kob)">Buiten de deur${t.waar?' · '+esc(t.waar):''}${x.kleur?' · '+esc(KL[x.kleur]):''}${x.herkomst?' · '+esc(x.herkomst):''}</div>`:''}<div class="mute small">${esc(fmtD(t.datum))}${t.gerecht?' · '+esc(t.gerecht):''}${t.gelegenheid?' · '+esc(t.gelegenheid):''}${t.opnieuw?' · opnieuw kopen: '+esc(t.opnieuw):''}</div>${t.tags?.length?`<div class="aro" style="margin-top:6px">${t.tags.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}${t.notitie?`<p style="margin:6px 0 0;font:italic 400 16px/1.5 var(--serif)">${esc(t.notitie)}</p>`:''}${t.structuur?.aromas?.length?`<div class="aro" style="margin-top:6px">${t.structuur.aromas.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}</div></div>`}
 $('#v-wijn').addEventListener('click',e=>{
  const w=S.wines.find(x=>x.id===S.cur);if(!w)return;
  const sg=e.target.closest('[data-seg]');if(sg){S.seg=sg.dataset.seg;rWijn();return}
@@ -533,51 +548,66 @@ function delSheet(w){sheet(`${head('Verwijderen?')}<p>${esc(title(w))} ${esc(jg(
  $('#d-ok',b).addEventListener('click',async()=>{try{await db.collection('wijnen').doc(w.id).delete();closeSheet();location.hash='kelder';toast('Verwijderd.')}catch{toast('Verwijderen lukte niet.')}})})}
 
 /* ---------- proefnotitie ---------- */
-function proefSheet(wid,na,extern){
+const PTAGS=['fris','fruitig','sappig','stevig','zacht','kruidig','hout','elegant','complex','zoetig','wauw!'];
+const STRUCT_PROMPT=txt=>`Structureer deze persoonlijke proefnotitie over wijn. Gebruik UITSLUITEND wat er staat; voeg geen aroma’s, oordelen of feiten toe. Vertaal vage woorden niet naar iets specifiekers. Structuur op schaal 1–5 alleen als de tekst er iets over zegt, anders null.\nNotitie: """${txt.slice(0,3000)}"""\nAntwoord met alleen JSON: {"aromas":["kers"],"structuur":{"body":null,"zuur":null,"tannine":null,"zoet":null},"oordeel":"één korte zin die samenvat wat de schrijver vond, of null"}`;
+const cleanStruct=r=>{const s={aromas:Array.isArray(r?.aromas)?r.aromas.filter(x=>typeof x==='string').slice(0,12).map(x=>x.slice(0,40)):[],structuur:{},oordeel:str(r?.oordeel,200)};for(const k of['body','zuur','tannine','zoet']){const v=r?.structuur?.[k];if(v>=1&&v<=5)s.structuur[k]=Math.round(v)}return s};
+function proefSheet(wid,na,extern,pre={}){
  const w=S.wines.find(x=>x.id===wid);let ext=!w&&(!!extern||!S.wines.length);
  const opts=S.wines.slice().sort((a,b)=>title(a).localeCompare(title(b),'nl')).map(x=>`<option value="${esc(x.id)}" ${x.id===wid?'selected':''}>${esc(title(x))} ${esc(jg(x))}</option>`).join('');
- const st={cijfer:null,structuur:null,foto:null};
- sheet(`${head(na?'Proost. Hoe was hij?':'Proefnotitie')}${na?`<p class="mute" style="margin-top:-2px">Voorraad bijgewerkt. Leg je indruk vast, of sluit dit venster.</p>`:''}
+ const st={cijfer:pre.cijfer||null,structuur:null,foto:null,tags:new Set(),opnieuw:''};
+ const v=k=>esc(pre[k]||'');
+ sheet(`${head(na?'Proost. Hoe was hij?':'Hoe is hij?')}${na?`<p class="mute" style="margin-top:-2px">Voorraad bijgewerkt. Even scoren? Kan ook later.</p>`:''}
  <form class="form" id="f-proef">${w?`<input type="hidden" name="wijnId" value="${esc(w.id)}"><p style="margin:0;font:500 19px var(--serif)">${esc(title(w))} ${esc(jg(w))}</p>`:`<div class="tabs" style="grid-template-columns:1fr 1fr;position:static"><button type="button" data-ext="0" class="${ext?'':'on'}">Uit mijn kelder</button><button type="button" data-ext="1" class="${ext?'on':''}">Ergens anders</button></div>
  <div id="p-kel" ${ext?'hidden':''}><label>Wijn<select name="wijnId"><option value="">Kies een wijn</option>${opts}</select></label></div>
- <div id="p-ext" class="form" style="margin:0" ${ext?'':'hidden'}><p class="small mute" style="margin:0">Restaurant, bij vrienden, op een proeverij: de wijn komt in je proefboek en telt mee in je smaak, niet in je kelder.</p>
-  <div><label class="btn2" style="display:inline-flex;align-items:center;padding:0 14px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)">Foto van etiket of wijnkaart<input type="file" accept="image/*" capture="environment" id="p-foto" style="position:absolute;width:1px;height:1px;opacity:0"></label><div id="p-fstat" class="small mute" style="margin-top:6px"></div></div>
-  <label>Wijn<input name="xnaam" placeholder="Bijv. Barbera d’Alba" autocomplete="off"></label>
-  <div class="g2"><label>Producent<input name="xprod" autocomplete="off"></label><label>Jaargang<input name="xjg" inputmode="numeric" maxlength="4" autocomplete="off"></label></div>
-  <div class="g2"><label>Kleur<select name="xkleur"><option value="">—</option>${Object.entries(KL).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Herkomst<input name="xherk" placeholder="Streek, land" autocomplete="off"></label></div>
-  <label>Waar<input name="waar" placeholder="Restaurant en plaats, of bij wie" autocomplete="off"></label>
+ <div id="p-ext" class="form" style="margin:0" ${ext?'':'hidden'}>
+  <div><label class="btn2 plain">Foto van etiket of wijnkaart<input type="file" accept="image/*" capture="environment" id="p-foto" class="hid"></label><div id="p-fstat" class="small mute" style="margin-top:6px"></div></div>
+  <label>Wijn<input name="xnaam" value="${v('xnaam')}" placeholder="Bijv. Barbera d’Alba" autocomplete="off"></label>
+  <div class="g2"><label>Producent<input name="xprod" value="${v('xprod')}" autocomplete="off"></label><label>Waar<input name="waar" value="${v('waar')}" placeholder="Restaurant, plaats" autocomplete="off"></label></div>
  </div>`}
- <div><p class="lab" style="margin:0 0 6px">Jouw cijfer</p><div class="scores" role="group" aria-label="Cijfer van 1 tot 10">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button type="button" data-sc="${i}" aria-pressed="false">${i}</button>`).join('')}</div></div>
- <label>Wat proefde je?<div style="display:flex;gap:8px;align-items:flex-start"><textarea name="notitie" rows="4" placeholder="Typ of dicteer (microfoon op je toetsenbord): kers, leer, nog strak, mooi bij het lam…" style="flex:1"></textarea>${dict?'<button type="button" class="mic" aria-label="Dicteren">🎙</button>':''}</div></label>
- ${sample?'<div><button type="button" class="btn2" id="p-str">Structureer met Claude</button><div id="p-out" style="margin-top:10px"></div></div>':''}
- <div class="g2"><label>Gerecht<input name="gerecht"></label><label>Gelegenheid<input name="gelegenheid"></label></div>
- <div class="g2"><label>Prijs-kwaliteit<select name="pk"><option value="">—</option><option>Laag</option><option>Redelijk</option><option>Uitstekend</option></select></label><label>Opnieuw kopen<select name="opnieuw"><option value="">—</option><option>ja</option><option>twijfel</option><option>nee</option></select></label></div>
- <label>Datum<input type="date" name="datum" value="${today()}"></label>
- <button class="btn">Bewaar in proefboek</button></form>`,b=>{
+ <div><p class="lab" style="margin:0 0 6px">Jouw cijfer</p><div class="scores big" role="group" aria-label="Cijfer van 1 tot 10">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button type="button" data-sc="${i}" aria-pressed="${st.cijfer===i}" class="${st.cijfer===i?'on':''}">${i}</button>`).join('')}</div></div>
+ <div><p class="lab" style="margin:0 0 6px">Zo was hij</p><div class="chips">${PTAGS.map(t=>`<button type="button" data-tag="${t}" aria-pressed="false">${t}</button>`).join('')}</div></div>
+ <div><p class="lab" style="margin:0 0 6px">Weer drinken of kopen?</p><div class="chips">${[['ja','Ja'],['twijfel','Misschien'],['nee','Nee']].map(([k,l])=>`<button type="button" data-ag="${k}" aria-pressed="false">${l}</button>`).join('')}</div></div>
+ <label>Iets erbij? <span style="text-transform:none;letter-spacing:0;font-weight:400">(optioneel)</span><div style="display:flex;gap:8px;align-items:flex-start"><textarea name="notitie" rows="2" placeholder="Typ, of spreek in met de microfoon op je toetsenbord" style="flex:1"></textarea>${dict?'<button type="button" class="mic" aria-label="Dicteren">🎙</button>':''}</div></label>
+ <details class="meer"><summary>Meer: gerecht, gelegenheid, datum${sample?', structuur':''}</summary><div class="form">
+  ${!w?`<div id="p-ext2" class="g2" ${ext?'':'hidden'}><label>Jaargang<input name="xjg" value="${v('xjg')}" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>Kleur<select name="xkleur"><option value="">—</option>${Object.entries(KL).map(([k,l])=>`<option value="${k}" ${pre.xkleur===k?'selected':''}>${l}</option>`).join('')}</select></label></div><label id="p-ext3" ${ext?'':'hidden'}>Herkomst<input name="xherk" value="${v('xherk')}" placeholder="Streek, land" autocomplete="off"></label>`:''}
+  <div class="g2"><label>Gerecht<input name="gerecht" value="${v('gerecht')}"></label><label>Gelegenheid<input name="gelegenheid"></label></div>
+  <div class="g2"><label>Prijs-kwaliteit<select name="pk"><option value="">—</option><option>Laag</option><option>Redelijk</option><option>Uitstekend</option></select></label><label>Datum<input type="date" name="datum" value="${today()}"></label></div>
+  ${sample?'<div><button type="button" class="btn2" id="p-str">Structureer met Claude</button><div id="p-out" style="margin-top:10px"></div></div>':''}
+ </div></details>
+ <button class="btn">Bewaar</button></form>`,b=>{
   const form=$('#f-proef',b);
-  $$('[data-ext]',b).forEach(x=>x.addEventListener('click',()=>{ext=x.dataset.ext==='1';$$('[data-ext]',b).forEach(y=>y.classList.toggle('on',y===x));$('#p-kel',b).hidden=ext;$('#p-ext',b).hidden=!ext}));
+  const tog=(sel,fn)=>$$(sel,b).forEach(x=>x.addEventListener('click',()=>fn(x)));
+  tog('[data-ext]',x=>{ext=x.dataset.ext==='1';$$('[data-ext]',b).forEach(y=>y.classList.toggle('on',y===x));$('#p-kel',b).hidden=ext;$('#p-ext',b).hidden=!ext;$('#p-ext2',b).hidden=!ext;$('#p-ext3',b).hidden=!ext});
+  tog('[data-sc]',x=>{st.cijfer=+x.dataset.sc;$$('[data-sc]',b).forEach(y=>{const on=+y.dataset.sc===st.cijfer;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)})});
+  tog('[data-tag]',x=>{const t=x.dataset.tag;st.tags.has(t)?st.tags.delete(t):st.tags.add(t);x.classList.toggle('on',st.tags.has(t));x.setAttribute('aria-pressed',st.tags.has(t))});
+  tog('[data-ag]',x=>{st.opnieuw=st.opnieuw===x.dataset.ag?'':x.dataset.ag;$$('[data-ag]',b).forEach(y=>{const on=y.dataset.ag===st.opnieuw;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)})});
+  const mic=$('.mic',b);if(mic)mic.addEventListener('click',()=>{if(mic.classList.contains('on')){dict.stop().catch(()=>{});return}dictTarget=form.notitie;dict.start().catch(e=>{if(e&&e.code==='not_granted')mic.remove()})});
   $('#p-foto',b)?.addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;const fs=$('#p-fstat',b);
    try{st.foto=await shrink(file,1400)}catch{fs.textContent='Deze foto kon niet worden gelezen.';return}
    if(!(sample&&canImg)){fs.textContent='Foto toegevoegd.';return}
    fs.innerHTML='<span class="spin"></span>Claude leest het etiket…';
-   try{const r=await sample.json(`Lees dit wijnetiket of deze regel van een wijnkaart. Neem alleen over wat er leesbaar staat; raad niets en vul zeker geen jaargang in die je niet ziet. Kleur alleen als die vaststaat: rood, wit, rose, mousserend, oranje, zoet of versterkt.
-Antwoord met alleen JSON: {"naam":null,"producent":null,"jaargang":null,"kleur":null,"herkomst":null}`,{images:[st.foto],modelTier:'quick'});
-    const set=(n,v)=>{if(v&&!form[n].value)form[n].value=v};set('xnaam',str(r?.naam,120));set('xprod',str(r?.producent,120));const j=parseInt(r?.jaargang);if(j>=1900&&j<=2100)set('xjg',String(j));if(KL[r?.kleur]&&!form.xkleur.value)form.xkleur.value=r.kleur;set('xherk',str(r?.herkomst,120));
+   try{const r=await sample.json(`Lees dit wijnetiket of deze regel van een wijnkaart. Neem alleen over wat er leesbaar staat; raad niets en vul zeker geen jaargang in die je niet ziet. Kleur alleen als die vaststaat: rood, wit, rose, mousserend, oranje, zoet of versterkt.\nAntwoord met alleen JSON: {"naam":null,"producent":null,"jaargang":null,"kleur":null,"herkomst":null}`,{images:[st.foto],modelTier:'quick'});
+    const set=(n,val)=>{if(val&&!form[n].value)form[n].value=val};set('xnaam',str(r?.naam,120));set('xprod',str(r?.producent,120));const j=parseInt(r?.jaargang);if(j>=1900&&j<=2100)set('xjg',String(j));if(KL[r?.kleur]&&!form.xkleur.value)form.xkleur.value=r.kleur;set('xherk',str(r?.herkomst,120));
     fs.textContent=r?.naam||r?.producent?'Foto toegevoegd. Controleer wat Claude las.':'Foto toegevoegd. Het etiket was niet goed leesbaar; vul zelf aan.'}
    catch(err){fs.textContent='Foto toegevoegd. Lezen lukte niet: '+errCopy(err)}});
-  $$('[data-sc]',b).forEach(x=>x.addEventListener('click',()=>{st.cijfer=+x.dataset.sc;$$('[data-sc]',b).forEach(y=>{const on=+y.dataset.sc===st.cijfer;y.classList.toggle('on',on);y.setAttribute('aria-pressed',on)})}));
-  const mic=$('.mic',b);if(mic)mic.addEventListener('click',()=>{if(mic.classList.contains('on')){dict.stop().catch(()=>{});return}dictTarget=form.notitie;dict.start().catch(e=>{if(e&&e.code==='not_granted')mic.remove()})});
   $('#p-str',b)?.addEventListener('click',async()=>{const txt=form.notitie.value.trim();const out=$('#p-out',b);if(!txt){out.textContent='Schrijf eerst iets op.';return}out.innerHTML='<span class="spin"></span>Ordenen…';
-   try{const r=await sample.json(`Structureer deze persoonlijke proefnotitie over wijn. Gebruik UITSLUITEND wat er staat; voeg geen aroma’s, oordelen of feiten toe. Vertaal vage woorden niet naar iets specifiekers. Structuur op schaal 1–5 alleen als de tekst er iets over zegt, anders null.\nNotitie: """${txt.slice(0,3000)}"""\nAntwoord met alleen JSON: {"aromas":["kers"],"structuur":{"body":null,"zuur":null,"tannine":null,"zoet":null},"oordeel":"één korte zin die samenvat wat de schrijver vond, of null"}`,{modelTier:'quick'});
-    const s={aromas:Array.isArray(r?.aromas)?r.aromas.filter(x=>typeof x==='string').slice(0,12).map(x=>x.slice(0,40)):[],structuur:{},oordeel:str(r?.oordeel,200)};for(const k of['body','zuur','tannine','zoet']){const v=r?.structuur?.[k];if(v>=1&&v<=5)s.structuur[k]=Math.round(v)}
-    st.structuur=s;out.innerHTML=`<div class="banner" style="border-top-color:var(--mos)"><p class="lab" style="margin:0 0 6px">Voorstel — alleen uit jouw woorden</p>${s.aromas.length?`<div class="aro">${s.aromas.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}${Object.keys(s.structuur).length?`<p class="small" style="margin:8px 0 0">${Object.entries(s.structuur).map(([k,v])=>esc(k)+' '+v+'/5').join(' · ')}</p>`:''}${s.oordeel?`<p style="margin:8px 0 0;font:italic 16px var(--serif)">${esc(s.oordeel)}</p>`:''}<button type="button" class="lnk" id="p-drop" style="padding:0;margin-top:6px">Niet gebruiken</button></div>`;
+   try{const s=cleanStruct(await sample.json(STRUCT_PROMPT(txt),{modelTier:'quick'}));st.structuur=s;
+    out.innerHTML=`<div class="banner" style="border-top-color:var(--mos)"><p class="lab" style="margin:0 0 6px">Voorstel — alleen uit jouw woorden</p>${s.aromas.length?`<div class="aro">${s.aromas.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}${Object.keys(s.structuur).length?`<p class="small" style="margin:8px 0 0">${Object.entries(s.structuur).map(([k,v])=>esc(k)+' '+v+'/5').join(' · ')}</p>`:''}${s.oordeel?`<p style="margin:8px 0 0;font:italic 16px var(--serif)">${esc(s.oordeel)}</p>`:''}<button type="button" class="lnk" id="p-drop" style="padding:0;margin-top:6px">Niet gebruiken</button></div>`;
     $('#p-drop',b).addEventListener('click',()=>{st.structuur=null;out.innerHTML=''})}catch(e){out.textContent=errCopy(e)}});
   form.addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));const isExt=!w&&ext;
-   if(isExt&&!str(f.xnaam)){toast('Vul in welke wijn het was.');return}if(!isExt&&!f.wijnId){toast('Kies eerst een wijn.');return}if(!st.cijfer&&!f.notitie.trim()){toast('Geef een cijfer of schrijf iets op.');return}
+   if(isExt&&!str(f.xnaam)){toast('Vul in welke wijn het was.');return}if(!isExt&&!f.wijnId){toast('Kies eerst een wijn.');return}
+   if(!st.cijfer&&!f.notitie.trim()&&!st.tags.size){toast('Geef een cijfer, een woord of een notitie.');return}
+   const btn=$('button.btn',form);btn.disabled=true;
    let fotoId=null;if(isExt&&st.foto&&assets){try{fotoId=(await assets.upload(st.foto)).id}catch{}}
    const xj=parseInt(f.xjg);
-   const t={id:uid(),wijnId:isExt?null:f.wijnId,extern:isExt?{naam:str(f.xnaam,120),producent:str(f.xprod,120),jaargang:xj>=1900&&xj<=2100?xj:null,kleur:KL[f.xkleur]?f.xkleur:null,herkomst:str(f.xherk,120)}:null,waar:isExt?str(f.waar,160)||'':'',fotoId,datum:f.datum||today(),cijfer:st.cijfer,notitie:str(f.notitie,4000)||'',structuur:st.structuur,gerecht:str(f.gerecht,160)||'',gelegenheid:str(f.gelegenheid,160)||'',pk:f.pk||'',opnieuw:f.opnieuw||'',aangemaakt:Date.now()};
-   try{await saveTasting(t);closeSheet();toast('Bewaard in je proefboek.')}catch{toast('Opslaan lukte niet.')}});
+   const t={id:uid(),wijnId:isExt?null:f.wijnId,extern:isExt?{naam:str(f.xnaam,120),producent:str(f.xprod,120),jaargang:xj>=1900&&xj<=2100?xj:null,kleur:KL[f.xkleur]?f.xkleur:null,herkomst:str(f.xherk,120)}:null,waar:isExt?str(f.waar,160)||'':'',fotoId,datum:f.datum||today(),cijfer:st.cijfer,tags:[...st.tags],notitie:str(f.notitie,4000)||'',structuur:st.structuur,gerecht:str(f.gerecht,160)||'',gelegenheid:str(f.gelegenheid,160)||'',pk:f.pk||'',opnieuw:st.opnieuw,aangemaakt:Date.now()};
+   try{await saveTasting(t);closeSheet();
+    let extra='';const kw=isExt?null:S.wines.find(x=>x.id===t.wijnId);
+    if(t.opnieuw==='ja'&&isExt){if(await addWish({soort:'wijn',naam:tName(t),zoekterm:[t.extern.naam,t.extern.producent].filter(Boolean).join(' '),waarom:t.cijfer?`Je gaf hem een ${t.cijfer}${t.waar?' bij '+t.waar:''}.`:null,bron:'Geproefd'+(t.waar?' bij '+t.waar:'')},true))extra=' Ook op je verlanglijst gezet.'}
+    else if(t.opnieuw==='ja'&&kw&&stock(kw)<=1){if(await addWish({soort:'wijn',naam:`${title(kw)}`,zoekterm:[kw.producent,kw.naam].filter(Boolean).join(' '),wijnId:kw.id,waarom:stock(kw)?'Nog één fles over.':'Op; je wilt hem weer.',bron:'Uit je kelder'},true))extra=' Bijna op, dus op je verlanglijst gezet.'}
+    toast('Bewaard in je proefboek.'+extra);
+    if(!t.structuur&&sample&&t.notitie.length>=12){try{const s=cleanStruct(await sample.json(STRUCT_PROMPT(t.notitie),{modelTier:'quick'}));if(s.aromas.length||Object.keys(s.structuur).length)await saveTasting({...t,structuur:s})}catch{}}
+   }catch{btn.disabled=false;toast('Opslaan lukte niet.')}});
  });
 }
 
@@ -685,6 +715,7 @@ async function saveScan(e){
    if(dup){w=structuredClone(dup);w.aankopen=[...(w.aankopen||[]),a];w.gebeurtenissen=[...(w.gebeurtenissen||[]),ev];w.fotoIds=[...(w.fotoIds||[]),...ids].slice(0,6)}
    else{nieuw=true;w={id:uid(),producent:id0.producent,naam:id0.naam,cuvee:id0.cuvee||null,appellatie:id0.appellatie||null,regio:id0.regio||null,land:id0.land||null,kleur:id0.kleur||'rood',jaargang:id0.jaargang||null,nv:!!id0.nv,fotoIds:ids,aankopen:[a],gebeurtenissen:[ev],bewarenVoor:str(f.bewarenVoor,200)||'',paspoort:null,paspoortStatus:'geen',correcties:{},gereserveerd:null,bronnenVerzoek:false,aangemaakt:Date.now()}}}
   await saveWine(w);
+  const wi=(S.scanWish&&S.wish.find(x=>x.id===S.scanWish))||wishFor(w);S.scanWish=null;if(wi){delWish(wi.id);toast(`„${wi.naam}” van je verlanglijst gehaald.`)}
   sc.saved=w.id;sc.stap='klaar';sc.err='';rScan();
   if(nieuw&&sample)maakPaspoort(w.id).then(()=>{if(S.view==='scan'&&S.scan===sc)rScan()});
  }catch(err){sc.err='Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw.';btn.disabled=false;btn.textContent='Opslaan in kelder';rScan()}
@@ -787,6 +818,21 @@ async function maakWeetjes(id){const k='wt:'+id;if(!sample||S.busy[k])return;con
  catch(e){toast(errCopy(e))}
  finally{delete S.busy[k];onData()}}
 
+/* ---------- Verlanglijst ---------- */
+const STOP=new Set(['uit','van','de','het','een','of','en','la','le','les','di','del','della','da','do','du','des','the','met','in']);
+const toks=s=>norm(s).split(/\s+/).filter(x=>x.length>1&&!STOP.has(x));
+async function addWish(it,stil){if(!db){toast('Je kelder is niet bereikbaar.');return false}
+ const k=norm(it.naam);if(S.wish.some(x=>norm(x.naam)===k)){if(!stil)toast('Staat al op je verlanglijst.');return false}
+ const d={soort:it.soort==='wijn'?'wijn':'stijl',naam:str(it.naam,160),waarom:str(it.waarom,300),voorbeelden:(it.voorbeelden||[]).map(v=>str(v,80)).filter(Boolean).slice(0,3),zoekterm:str(it.zoekterm,80)||str(it.naam,80),prijs:str(it.prijs,40),bron:str(it.bron,200),wijnId:typeof it.wijnId==='string'?it.wijnId:null,datum:today()};
+ const id=uid();S.wish=[...S.wish,{...d,id}];
+ try{await db.collection('verlanglijst').doc(id).set(d);if(!stil)toast('Op je verlanglijst gezet.');return true}catch(e){toast(errCopy(e));return false}}
+async function delWish(id){S.wish=S.wish.filter(x=>x.id!==id);if(S.view==='ontdek')rOntdek();try{await db.collection('verlanglijst').doc(id).delete()}catch{}}
+const onWish=naam=>S.wish.some(x=>norm(x.naam)===norm(naam));
+function wishFor(w){const hay=new Set(toks([w.producent,w.naam,w.cuvee,w.appellatie,w.regio,w.land].filter(Boolean).join(' ')));
+ return S.wish.find(x=>x.wijnId===w.id)||S.wish.find(x=>{const t=toks(x.naam);return t.length>0&&t.every(y=>hay.has(y))})}
+function shopLinks(term){const sh=shops();return`<div class="shoplinks">${sh.length?sh.map(s=>`<a href="${esc(shopUrl(s,term))}" target="_blank" rel="noopener">Zoek bij ${esc(s.naam)}</a>`).join(''):'<a href="#ontdek">Kies je wijnwinkels</a>'}</div>`}
+function wishHtml(x){return`<div class="wish"><p class="lab" style="margin:0 0 2px">${x.soort==='wijn'?'Wijn':'Stijl'}${x.bron?' · '+esc(x.bron):''}</p><h3>${esc(x.naam)}</h3>${x.waarom?`<p style="margin:0 0 4px;font:400 16px/1.5 var(--serif)">${esc(x.waarom)}</p>`:''}${x.voorbeelden?.length?`<p class="small"><b>Bijvoorbeeld:</b> ${x.voorbeelden.map(esc).join(' · ')}</p>`:''}${x.prijs?`<p class="small mute">Indicatie ${esc(x.prijs)} per fles</p>`:''}${shopLinks(x.zoekterm||x.naam)}<p style="margin:8px 0 0"><button class="lnk" data-wbuy="${esc(x.id)}" style="padding:0">Gekocht, scan hem in</button> · <button class="lnk" data-wdel="${esc(x.id)}" style="padding:0">Verwijder</button></p></div>`}
+
 /* ---------- Wijnwinkels ---------- */
 const WINKELS=[{naam:'Vleck Wijnen',domein:'vleck.nl'},{naam:'Vanouds de Zwaan',domein:'vanoudsdezwaan.nl'},{naam:'Chatobi',domein:'chatobi.nl'},{naam:'Utregs Wijnhuis',domein:'utregswijnhuis.nl'},{naam:'Kwestie van Smaak',domein:'kwestievansmaak.nl'},{naam:'Biltstraat Wijn & Whisky',domein:'biltstraatwijnenwhisky.nl'},{naam:'Gall & Gall',domein:'gall.nl'},{naam:'Wijnvoordeel',domein:'wijnvoordeel.nl'},{naam:'Grapedistrict',domein:'grapedistrict.nl'},{naam:'Henri Bloem',domein:'henribloem.nl'},{naam:'Okhuysen',domein:'okhuysen.nl'}];
 const STARTWINKELS=['vleck.nl','vanoudsdezwaan.nl','chatobi.nl','utregswijnhuis.nl','kwestievansmaak.nl','biltstraatwijnenwhisky.nl'];
@@ -811,33 +857,50 @@ const FIT={uitstekend:'Past uitstekend',goed:'Past goed',redelijk:'Past redelijk
 $('#somm-chips').innerHTML=QCH.map(q=>`<button type="button">${q}</button>`).join('');
 $('#somm-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.textContent;$('#somm-q').value=q;ask(q,q==='Volgende fles voor vanavond'&&!!S.somm?.turns?.length)});
 $('#somm-form').addEventListener('submit',e=>{e.preventDefault();const q=$('#somm-q').value.trim();if(q)ask(q)});
-function buyHtml(b){const sh=shops();const vb=b.voorbeelden.filter(v=>v.check==='klopt'),vt=b.voorbeelden.filter(v=>v.check&&v.check!=='klopt');
- return`<div class="buycard"><h3>${esc(b.stijl)}</h3>${b.waarom?`<p style="font:400 17px/1.5 var(--serif)">${esc(b.waarom)}</p>`:''}${b.checking?'<p class="small mute"><span class="spin"></span>Voorbeelden worden nagekeken…</p>':''}${vb.length?`<p class="small"><b>Bijvoorbeeld:</b> ${vb.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${vt.length?`<p class="small mute">Niet zeker: ${vt.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${b.prijs?`<p class="small mute">Indicatie ${esc(b.prijs)} per fles</p>`:''}<div class="shoplinks">${sh.length?sh.map(s=>`<a href="${esc(shopUrl(s,b.zoekterm))}" target="_blank" rel="noopener">Zoek bij ${esc(s.naam)}</a>`).join(''):'<a href="#ontdek">Kies je wijnwinkels</a>'}</div></div>`}
+function buyHtml(b,ti,bi){const sh=shops();const vb=b.voorbeelden.filter(v=>v.check==='klopt'),vt=b.voorbeelden.filter(v=>v.check&&v.check!=='klopt');
+ return`<div class="buycard"><h3>${esc(b.stijl)}</h3>${b.waarom?`<p style="font:400 17px/1.5 var(--serif)">${esc(b.waarom)}</p>`:''}${b.checking?'<p class="small mute"><span class="spin"></span>Voorbeelden worden nagekeken…</p>':''}${vb.length?`<p class="small"><b>Bijvoorbeeld:</b> ${vb.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${vt.length?`<p class="small mute">Niet zeker: ${vt.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${b.prijs?`<p class="small mute">Indicatie ${esc(b.prijs)} per fles</p>`:''}${shopLinks(b.zoekterm)}<p style="margin:8px 0 0">${onWish(b.stijl)?'<span class="small mute">Staat op je verlanglijst</span>':`<button class="lnk" data-wish="${ti}:${bi}" style="padding:0">+ Op mijn verlanglijst</button>`}</p></div>`}
 function turnHtml(t,i){let h=`<div class="turn"><hr class="rule"><p class="lab">${i?'Daarna':'Voor'}: ${esc(t.q)}</p>`;
  if(t.err)return h+`<div class="notice err">${esc(t.err)}</div></div>`;
  const r=t.res;if(r.uitleg)h+=`<p class="lead">${esc(r.uitleg)}</p>`;
  const ks=r.keuzes.map(k=>[k,S.wines.find(x=>x.id===k.id)]).filter(x=>x[1]);
  if(ks.length)h+=`<p class="lab" style="margin-top:18px">Uit je kelder</p>`+ks.map(([k,w])=>`<div class="pickcard">${foto(w,'th')}<div>${k.geschiktheid?`<p class="fit ${k.geschiktheid}">${FIT[k.geschiktheid]}</p>`:''}<p class="lab" style="margin:0">${esc(herkomstLabel(w))} · ${stock(w)} fl. · ${RAD[radar(w)]}</p><h3>${esc(title(w))} ${esc(jg(w))}</h3><p style="font:400 17px/1.5 var(--serif)">${esc(k.waarom)}</p>${k.serveren?`<p class="small mute">Serveren: ${esc(k.serveren)}</p>`:''}<div class="acts"><button class="btn" data-ow="${esc(w.id)}">Open deze fles</button><a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="#wijn-${esc(w.id)}">Paspoort</a></div></div></div>`).join('');
+ if(r.kaart?.length){const ROL={beste:'Beste match',veilig:'Veilige keuze',avontuurlijk:'Avontuurlijk'};
+  h+=`<p class="lab" style="margin-top:18px">Van de wijnkaart</p>${r.kaart.map((k,ki)=>`<div class="kcard"><p class="fit">${ROL[k.rol]||'Keuze'}</p><h3>${esc(k.naam)}</h3>${k.prijs||k.perGlas!=null?`<p class="small mute" style="margin:0 0 4px">${k.prijs?esc(k.prijs):''}${k.perGlas===true?' · per glas':k.perGlas===false?' · per fles':''}</p>`:''}<p style="font:400 17px/1.5 var(--serif);margin:0">${esc(k.waarom)}</p>${k.smaak?`<p class="small" style="margin:6px 0 0;color:var(--mos)">${esc(k.smaak)}</p>`:''}<div class="acts"><button class="btn" data-kscore="${i}:${ki}">Scoor deze wijn</button><button class="btn2" data-kwish="${i}:${ki}" ${onWish(k.naam)?'disabled':''}>${onWish(k.naam)?'Op verlanglijst':'+ Verlanglijst'}</button></div></div>`).join('')}<p class="small mute">Namen en prijzen zijn overgenomen van je foto; kijk even mee op de kaart.</p>`}
  else if(r.kopen.length)h+=`<div class="notice">${S.wines.some(w=>stock(w)>0)?'In je kelder ligt hier niets wat echt goed past.':'Je kelder is nog leeg, dus de Keldermeester zegt wat je kunt zoeken.'}</div>`;
- if(r.kopen.length){const zwak=!ks.length||ks.every(([k])=>k.geschiktheid==='redelijk');h+=`<p class="lab" style="margin-top:18px">${zwak?'Om te zoeken bij je winkels':'De beste match, om te zoeken bij je winkels'}</p>${r.kopen.map(buyHtml).join('')}`}
+ if(r.kopen.length){const zwak=!ks.length||ks.every(([k])=>k.geschiktheid==='redelijk');h+=`<p class="lab" style="margin-top:18px">${zwak?'Om te zoeken bij je winkels':'De beste match, om te zoeken bij je winkels'}</p>${r.kopen.map((b,bi)=>buyHtml(b,i,bi)).join('')}`}
  if(r.checking&&r.weetjes.length)h+='<p class="small mute" style="margin-top:14px"><span class="spin"></span>Weetjes worden nagekeken…</p>';
  else if(r.weetjes.length)h+=factsHtml(r.weetjes,'Om te onthouden');
  if(r.onzeker.length)h+=`<p class="lab" style="margin-top:14px">Waar de Keldermeester niet zeker van is</p><ul class="facts2">${r.onzeker.map(x=>`<li class="unsure"><p>${esc(x)}</p><a class="chk" href="${esc(gq(x))}" target="_blank" rel="noopener">Zoek na op internet</a></li>`).join('')}</ul>`;
  if(r.tip)h+=`<hr class="hair"><p class="small"><b>Tip:</b> ${esc(r.tip)}</p>`;
  return h+'</div>'}
-function rSomm(){const o=$('#somm-out'),s=S.somm;$('#somm-go').disabled=!sample||!!s?.busy;
+function rSomm(){const o=$('#somm-out'),s=S.somm;$('#somm-go').disabled=!sample||!!s?.busy;rKaart();
  if(!sample){o.innerHTML=`<p class="empty">De Keldermeester heeft Claude nodig. ${window.claude?'Sta KURK. toe Claude te gebruiken als daarom gevraagd wordt.':'Open KURK. in Claude.'}</p>`;return}
  if(!s){o.innerHTML='';return}
  const q2=$('#somm-q2'),keep=q2?.value||'',foc=document.activeElement===q2;
  let h=s.turns.map(turnHtml).join('');
- if(s.busy)h+=`<div class="turn"><hr class="rule"><p class="lab">${s.turns.length?'Daarna':'Voor'}: ${esc(s.q)}</p><p class="mute"><span class="spin"></span>De Keldermeester ${s.turns.length?'denkt na':'loopt de kelder door'}… <button class="lnk" id="somm-stop">Stop</button></p></div>`;
+ if(s.busy)h+=`<div class="turn"><hr class="rule"><p class="lab">${s.turns.length?'Daarna':'Voor'}: ${esc(s.q)}</p><p class="mute"><span class="spin"></span>De Keldermeester ${S.kaart?'leest de wijnkaart':s.turns.length?'denkt na':'loopt de kelder door'}… <button class="lnk" id="somm-stop">Stop</button></p></div>`;
  else if(s.turns.some(t=>t.res))h+=`<p class="small mute" style="margin-top:16px">Advies uit de wijnkennis van Claude en je eigen voorraad, zonder live bronnen. Weetjes en voorbeelden zijn door een tweede, aparte controle nagekeken; wat niet zeker is, staat apart. Prijzen zijn een indicatie.</p><form id="somm-more" class="ask" style="margin-top:14px"><input id="somm-q2" placeholder="Wat komt er nu op tafel? Of vraag door…" aria-label="Vraag door" autocomplete="off"><button class="btn">Vraag</button></form><p style="margin-top:10px"><button class="lnk" id="somm-new" style="padding:0">Nieuw gesprek</button></p>`;
  o.innerHTML=h;
  const n2=$('#somm-q2');if(n2&&keep){n2.value=keep}if(n2&&foc)n2.focus();
  $('#somm-stop')?.addEventListener('click',()=>s.ctl?.abort());
  $('#somm-more')?.addEventListener('submit',e=>{e.preventDefault();const q=$('#somm-q2').value.trim();if(q)ask(q,true)});
- $('#somm-new')?.addEventListener('click',()=>{S.somm=null;$('#somm-q').value='';rSomm();saveAvond(null);window.scrollTo({top:0,behavior:'smooth'})});
+ $('#somm-new')?.addEventListener('click',()=>{S.somm=null;S.kaart?.urls.forEach(u=>URL.revokeObjectURL(u));S.kaart=null;rKaart(true);$('#somm-q').value='';rSomm();saveAvond(null);window.scrollTo({top:0,behavior:'smooth'})});
  $$('[data-ow]',o).forEach(b=>b.addEventListener('click',()=>{const w=S.wines.find(x=>x.id===b.dataset.ow);if(w)openSheet(w)}));
+ const at=v=>{const[a,b]=v.split(':').map(Number);return[s.turns[a],b]};
+ $$('[data-wish]',o).forEach(x=>x.addEventListener('click',async()=>{const[t,bi]=at(x.dataset.wish);const b=t?.res?.kopen?.[bi];if(!b)return;if(await addWish({soort:'stijl',naam:b.stijl,waarom:b.waarom,voorbeelden:b.voorbeelden.filter(v=>v.check==='klopt').map(v=>v.naam),zoekterm:b.zoekterm,prijs:b.prijs,bron:'Keldermeester: '+t.q.slice(0,80)}))rSomm()}));
+ $$('[data-kwish]',o).forEach(x=>x.addEventListener('click',async()=>{const[t,ki]=at(x.dataset.kwish);const k=t?.res?.kaart?.[ki];if(!k)return;if(await addWish({soort:'wijn',naam:k.naam,waarom:k.waarom,zoekterm:k.naam,bron:'Wijnkaart'+(S.kaart?.waar?' '+S.kaart.waar:'')}))rSomm()}));
+ $$('[data-kscore]',o).forEach(x=>x.addEventListener('click',()=>{const[t,ki]=at(x.dataset.kscore);const k=t?.res?.kaart?.[ki];if(!k)return;proefSheet(null,false,true,{xnaam:k.naam,waar:S.kaart?.waar||'',gerecht:s.turns[0]?.q?.slice(0,160)||''})}));
+}
+function rKaart(force){const el=$('#somm-kaart');const sig=`${!!(sample&&canImg)}|${S.kaart?.fotos?.length||0}`;if(!force&&el.dataset.sig===sig)return;el.dataset.sig=sig;
+ if(!(sample&&canImg)){el.innerHTML='';return}
+ const k=S.kaart;
+ el.innerHTML=k?`<div class="kaartbar"><p class="lab" style="margin:0">Wijnkaart · ${k.fotos.length} ${k.fotos.length===1?'foto':'foto’s'}</p><div class="kthumbs">${k.urls.map(u=>`<img src="${u}" alt="Foto van de wijnkaart">`).join('')}</div><label style="display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)">Restaurant (optioneel)<input id="k-waar" value="${esc(k.waar||'')}" placeholder="Naam en plaats" autocomplete="off" style="display:block;width:100%;min-height:44px;font-size:16px;border:0;border-bottom:1px solid var(--ink);background:transparent;text-transform:none;letter-spacing:0;color:var(--ink)"></label><p class="small mute" style="margin:8px 0">Vertel hierboven wat je eet en tik Vraag. De Keldermeester kiest van deze kaart.</p><p style="margin:0">${k.fotos.length<4?'<label class="lnk" style="padding:0;cursor:pointer">+ Nog een foto<input type="file" accept="image/*" multiple class="hid" id="k-in"></label> · ':''}<button class="lnk" id="k-weg" style="padding:0">Kaart weghalen</button></p></div>`
+ :`<div class="kaartbar"><label class="btn2 plain" style="background:var(--bg)">In een restaurant? Fotografeer de wijnkaart<input type="file" accept="image/*" multiple class="hid" id="k-in"></label><p class="small mute" style="margin:8px 0 0">Daarna vertel je wat je eet; de Keldermeester kiest de beste wijn van de kaart, met jouw smaak erbij.</p></div>`;
+ $('#k-in',el)?.addEventListener('change',async e=>{const files=[...(e.target.files||[])];if(!files.length)return;const kk=S.kaart||{fotos:[],urls:[],waar:''};
+  for(const f of files.slice(0,4-kk.fotos.length)){try{const b=await shrink(f,1800);kk.fotos.push(b);kk.urls.push(URL.createObjectURL(b))}catch{toast('Een foto kon niet worden gelezen.')}}
+  S.kaart=kk.fotos.length?kk:null;rKaart(true);if(S.kaart){$('#somm-q').focus()}});
+ $('#k-waar',el)?.addEventListener('input',e=>{if(S.kaart)S.kaart.waar=e.target.value.slice(0,120)});
+ $('#k-weg',el)?.addEventListener('click',()=>{S.kaart?.urls.forEach(u=>URL.revokeObjectURL(u));S.kaart=null;rKaart(true)});
 }
 const wName=id=>{const w=S.wines.find(x=>x.id===id);return w?`${title(w)} ${jg(w)}`.trim():''};
 const plain=o=>JSON.parse(JSON.stringify(o));
@@ -854,9 +917,21 @@ async function ask(q,door=false){
  const smaak=scd.filter(t=>t.cijfer>=7).sort((a,b)=>b.cijfer-a.cijfer||(b.datum||'').localeCompare(a.datum||'')).slice(0,14).map(tl).join('\n');
  const minder=scd.filter(t=>t.cijfer<=5).sort((a,b)=>a.cijfer-b.cijfer).slice(0,6).map(tl).join('\n');
  const vandaag=S.wines.filter(w=>(w.gebeurtenissen||[]).some(e=>e.type==='geopend'&&e.datum===today())).map(w=>`${title(w)} ${jg(w)} (${KL[w.kleur]||''})`).join(', ');
- const hist=prev.slice(-5).map(t=>{const r=t.res;return`Jurgen: ${t.q}\nJij: ${r.uitleg||''}${r.keuzes.length?` Gekozen uit de kelder: ${r.keuzes.map(k=>wName(k.id)).filter(Boolean).join(', ')}.`:''}${r.kopen.length?` Beste match om te zoeken: ${r.kopen.map(b=>b.stijl).join(', ')}.`:''}`}).join('\n\n');
+ const hist=prev.slice(-5).map(t=>{const r=t.res;return`Jurgen: ${t.q}\nJij: ${r.uitleg||''}${r.kaart?.length?` Van de kaart gekozen: ${r.kaart.map(k=>k.naam).join(', ')}.`:''}${r.keuzes.length?` Gekozen uit de kelder: ${r.keuzes.map(k=>wName(k.id)).filter(Boolean).join(', ')}.`:''}${r.kopen.length?` Beste match om te zoeken: ${r.kopen.map(b=>b.stijl).join(', ')}.`:''}`}).join('\n\n');
  const sh=shops().map(x=>x.naam).join(', ');
- const prompt=`Je bent de Keldermeester van KURK.: een persoonlijke sommelier die de kelder van Jurgen kent en hem door de avond begeleidt. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt, en wil er iets van leren.
+ const kaart=S.kaart?.fotos?.length?S.kaart.fotos.slice(0,4):null;
+ const prompt=kaart?`Je bent de Keldermeester van KURK.: de persoonlijke sommelier van Jurgen. Hij zit in een restaurant${S.kaart.waar?` (${S.kaart.waar.slice(0,120)})`:''} en heeft de wijnkaart gefotografeerd. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt.
+Het is ${fmtD(today())}, ${seizoen()}.
+${hist?`Eerder in dit gesprek:\n${hist}\n\nNu zegt Jurgen: `:'Wat hij eet of zoekt: '}"""${q.slice(0,800)}"""
+Regels:
+- Kies UITSLUITEND wijnen die leesbaar op de foto's van de wijnkaart staan. Neem naam en prijs over zoals ze op de kaart staan; verzin niets en vul niets aan. Is de kaart (deels) onleesbaar, zeg dat in "uitleg"; is er niets leesbaar, laat "kaart" leeg.
+- "kaart": 1 tot 3 keuzes, elk met "rol": "beste" (de beste match met het eten), "veilig" (een zekere, toegankelijke keuze) of "avontuurlijk" (iets bijzonders om te ontdekken); gebruik elke rol hooguit één keer. Per keuze: "naam" en "prijs" zoals op de kaart (prijs null als die er niet staat), "perGlas" true als het een glaswijn is, false voor een fles, null als onduidelijk, "waarom" in 1 tot 2 concrete zinnen, en "smaak": een verwijzing naar een eerdere ervaring van Jurgen hieronder als die echt aansluit, anders null.
+- Let op prijs-kwaliteit binnen deze kaart, op wat er al gedronken is en op het moment (lunch, diner, seizoen). Wil hij een fles voor meerdere gangen, zeg dat.
+- "uitleg": 2 tot 4 zinnen over wat het eten van een wijn vraagt en waarom; bij een vervolgvraag beantwoord je die hier direct.
+- "weetjes": 1 of 2 korte, vaststaande dingen om van te leren over de gekozen wijnen, druiven of streken ("soort": "weetje", "handig" of "brug"). Liever geen dan een twijfelachtige.
+- Zekerheid boven alles: zet elk punt waar je niet zeker van bent (ook twijfel over wat je op de foto leest) kort in "onzeker".
+${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","kaart":[{"rol":"beste","naam":"","prijs":null,"perGlas":null,"waarom":"","smaak":null}],"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`
+ :`Je bent de Keldermeester van KURK.: een persoonlijke sommelier die de kelder van Jurgen kent en hem door de avond begeleidt. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt, en wil er iets van leren.
 Het is ${fmtD(today())}, ${seizoen()}.${vandaag?`\nVandaag al geopend uit de kelder: ${vandaag}.`:''}
 ${hist?`Eerder in dit gesprek:\n${hist}\n\nNu zegt Jurgen: `:'Vraag of gelegenheid: '}"""${q.slice(0,800)}"""
 Regels:
@@ -872,11 +947,13 @@ Regels:
 Kelderlijst (id | producent | wijn | jaargang | kleur | herkomst | druiven | drinkradar | voorraad | reservering | karakter | structuur):
 ${rows||'(leeg: er liggen nog geen flessen in de kelder)'}
 ${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","keuzes":[{"id":"","geschiktheid":"goed","waarom":"","serveren":"16 °C, 30 min karaf"}],"kopen":[{"stijl":"","waarom":"","voorbeelden":[""],"prijs":"€ 12–18","zoekterm":""}],"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`;
+ if(kaart)s.kaartMode=true;
  let res;
- try{const r=await sample.json(prompt,{signal:s.ctl.signal,cache:false});if(S.somm!==s)return;const ids=new Set(av.map(w=>w.id)),seen=new Set();
+ try{const r=await sample.json(prompt,kaart?{images:kaart,signal:s.ctl.signal,cache:false}:{signal:s.ctl.signal,cache:false});if(S.somm!==s)return;const ids=new Set(av.map(w=>w.id)),seen=new Set();
   const keuzes=(Array.isArray(r?.keuzes)?r.keuzes:[]).filter(k=>k&&ids.has(k.id)&&!seen.has(k.id)&&seen.add(k.id)).slice(0,3).map(k=>({id:k.id,geschiktheid:FIT[k.geschiktheid]?k.geschiktheid:null,waarom:str(k.waarom,500)||'',serveren:str(k.serveren,120)}));
   const kopen=(Array.isArray(r?.kopen)?r.kopen:[]).filter(b=>b&&str(b.stijl,80)).slice(0,3).map(b=>({stijl:str(b.stijl,80),waarom:str(b.waarom,300),voorbeelden:(Array.isArray(b.voorbeelden)?b.voorbeelden:[]).map(v=>str(v,80)).filter(Boolean).slice(0,3).map(naam=>({naam,check:null})),prijs:str(b.prijs,40),zoekterm:str(b.zoekterm,60)||str(b.stijl,60)}));
-  res={uitleg:str(r?.uitleg,900)||str(r?.inleiding,400),keuzes,kopen,weetjes:cleanFacts(r?.weetjes,3),onzeker:(Array.isArray(r?.onzeker)?r.onzeker:[]).map(x=>str(x,300)).filter(Boolean).slice(0,4),tip:str(r?.tip,300)||str(r?.alternatief,300),checking:true};
+  res={uitleg:str(r?.uitleg,900)||str(r?.inleiding,400),keuzes,kopen,weetjes:cleanFacts(r?.weetjes,3),onzeker:(Array.isArray(r?.onzeker)?r.onzeker:[]).map(x=>str(x,300)).filter(Boolean).slice(0,4),tip:str(r?.tip,300)||str(r?.alternatief,300),checking:true,kaart:[]};
+  if(kaart){const rs=new Set();res.keuzes=[];res.kopen=[];res.kaart=(Array.isArray(r?.kaart)?r.kaart:[]).filter(k=>k&&str(k.naam)&&!rs.has(k.rol)&&(rs.add(k.rol),true)).slice(0,3).map(k=>({rol:['beste','veilig','avontuurlijk'].includes(k.rol)?k.rol:null,naam:str(k.naam,160),prijs:str(k.prijs,40),perGlas:typeof k.perGlas==='boolean'?k.perGlas:null,waarom:str(k.waarom,400)||'',smaak:str(k.smaak,300)}))}
   kopen.forEach(b=>b.checking=b.voorbeelden.length>0);
   s.turns.push({q,res});s.busy=false;rSomm();
  }catch(e){if(S.somm!==s)return;s.turns.push({q,err:e?.code==='cancelled'?'Gestopt.':errCopy(e)});s.busy=false;rSomm();return}
@@ -896,7 +973,8 @@ ${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder
 function rOntdek(){
  const el=$('#ontdek-body');const inS=S.wines.filter(w=>stock(w)>0);const fl=inS.reduce((a,w)=>a+stock(w),0);
  const ts=S.tastings.slice().sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
- let h=`<hr class="rule"><div class="bar2"><p class="lab" style="margin:0">Proefboek · ${ts.length}</p><button class="lnk" id="o-proef" style="padding:0">+ Proefnotitie</button></div>${ts.length?ts.slice(0,30).map(tRow).join(''):'<p class="empty">Nog geen proefnotities. Na het openen van een fles vraagt KURK. erom.</p>'}`;
+ let h=`<hr class="rule"><p class="lab">Verlanglijst · ${S.wish.length}</p>${S.wish.length?S.wish.slice().sort((a,b)=>(b.datum||'').localeCompare(a.datum||'')).map(wishHtml).join(''):'<p class="mute small">Nog leeg. Bewaar koopadvies van de Keldermeester, of zeg “Ja” bij “Weer kopen?” na het proeven.</p>'}`;
+ h+=`<hr class="rule"><div class="bar2"><p class="lab" style="margin:0">Proefboek · ${ts.length}</p><button class="lnk" id="o-proef" style="padding:0">+ Proefnotitie</button></div>${ts.length?ts.slice(0,30).map(tRow).join(''):'<p class="empty">Nog geen proefnotities. Na het openen van een fles vraagt KURK. erom.</p>'}`;
  const grp=(f)=>{const m={};inS.forEach(w=>{const k=f(w)||'Onbekend';m[k]=(m[k]||0)+stock(w)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
  const hb=(rows)=>{const max=Math.max(1,...rows.map(r=>r[1]));return rows.slice(0,8).map(([k,v])=>`<div class="hrow"><span>${esc(k)}</span><span class="tr"><i style="width:${(v/max*100).toFixed(1)}%"></i></span><span class="v">${v}</span></div>`).join('')};
  if(fl){const waarde=inS.reduce((a,w)=>{const pr=(w.aankopen||[]).map(x=>x.prijs).filter(x=>x!=null);return a+(pr.length?pr.reduce((p,q)=>p+q,0)/pr.length*stock(w):0)},0);const sc=S.tastings.filter(t=>t.cijfer);const gem=sc.length?(sc.reduce((a,t)=>a+t.cijfer,0)/sc.length):null;
@@ -909,23 +987,27 @@ function rOntdek(){
  h+=`<hr class="rule"><p class="lab">Je gegevens</p><p class="mute small">${S.wines.length} wijnen en ${S.tastings.length} proefnotities, bewaard in Claude. Maak af en toe een export als reservekopie.</p><div class="acts"><button class="btn2" id="o-exp">Exporteer alles (JSON)</button><label class="btn2" style="display:inline-flex;align-items:center;padding:0 14px;cursor:pointer">Herstel uit export<input type="file" accept="application/json,.json" id="o-imp" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>`;
  el.innerHTML=h;
  $('#o-proef').onclick=()=>proefSheet(null);
+ $$('[data-wdel]',el).forEach(b=>b.onclick=()=>delWish(b.dataset.wdel));
+ $$('[data-wbuy]',el).forEach(b=>b.onclick=()=>{S.scanWish=b.dataset.wbuy;location.hash='#scan'});
  $$('[data-shdel]',el).forEach(b=>b.onclick=()=>{const l=shops().slice();l.splice(+b.dataset.shdel,1);saveShops(l)});
  $$('[data-shadd]',el).forEach(b=>b.onclick=()=>{const w=WINKELS.find(x=>x.domein===b.dataset.shadd);if(w)saveShops([...shops(),{...w,zoekUrl:null}].slice(0,10))});
  $('#sh-eigen').onclick=shopSheet;
  $('#o-exp').onclick=exportAll;
  $('#o-imp').onchange=e=>importAll(e.target.files?.[0]);
 }
-async function exportAll(){const data=JSON.stringify({app:'KURK.',schema:1,geexporteerd:new Date().toISOString(),wijnen:S.wines,proeverijen:S.tastings,winkels:S.shops},null,1);
+async function exportAll(){const data=JSON.stringify({app:'KURK.',schema:1,geexporteerd:new Date().toISOString(),wijnen:S.wines,proeverijen:S.tastings,winkels:S.shops,verlanglijst:S.wish},null,1);
  if(downloads){try{await downloads.save({filename:`kurk-export-${today()}.json`,data});toast('Export bewaard.');return}catch(e){if(e?.code==='declined')return}}
  try{await navigator.clipboard.writeText(data);toast('Export gekopieerd naar het klembord.')}catch{toast('Exporteren lukte hier niet.')}}
 async function importAll(file){if(!file)return;let d;try{d=JSON.parse(await file.text())}catch{toast('Dit is geen geldige KURK.-export.');return}
  if(!Array.isArray(d?.wijnen)){toast('Dit is geen geldige KURK.-export.');return}
  sheet(`${head('Herstellen?')}<p>${d.wijnen.length} wijnen en ${(d.proeverijen||[]).length} proefnotities uit de export van ${esc(fmtD((d.geexporteerd||'').slice(0,10)))}. Items met hetzelfde id worden overschreven; de rest blijft staan.</p><div class="acts"><button class="btn grow" id="i-ok">Herstel</button><button class="btn2" data-close>Annuleer</button></div>`,b=>{
   $('#i-ok',b).addEventListener('click',async()=>{const btn=$('#i-ok',b);btn.disabled=true;let n=0;
-   try{for(const w of d.wijnen){if(w&&typeof w.id==='string'&&/^[\w.~:@+-]{1,120}$/.test(w.id)){await saveWine(w);n++;btn.textContent=`Bezig… ${n}`}}for(const t of d.proeverijen||[]){if(t&&typeof t.id==='string'&&/^[\w.~:@+-]{1,120}$/.test(t.id))await saveTasting(t)}const ws=fixShops(d.winkels);if(ws)await saveShops(ws);closeSheet();toast(`Hersteld: ${n} wijnen.`)}catch{toast('Herstellen is halverwege gestopt.');btn.disabled=false;btn.textContent='Herstel'}})});
+   try{for(const w of d.wijnen){if(w&&typeof w.id==='string'&&/^[\w.~:@+-]{1,120}$/.test(w.id)){await saveWine(w);n++;btn.textContent=`Bezig… ${n}`}}for(const t of d.proeverijen||[]){if(t&&typeof t.id==='string'&&/^[\w.~:@+-]{1,120}$/.test(t.id))await saveTasting(t)}const ws=fixShops(d.winkels);if(ws)await saveShops(ws);for(const x of Array.isArray(d.verlanglijst)?d.verlanglijst:[]){if(x&&typeof x.id==='string'&&/^[\w.~:@+-]{1,120}$/.test(x.id)&&str(x.naam)){const c=structuredClone(x);delete c.id;await db.collection('verlanglijst').doc(x.id).set(c)}}closeSheet();toast(`Hersteld: ${n} wijnen.`)}catch{toast('Herstellen is halverwege gestopt.');btn.disabled=false;btn.textContent='Herstel'}})});
 }
 
 $('#v-extern').addEventListener('click',()=>proefSheet(null,false,true));
+$('#today-body').addEventListener('click',e=>{const q=e.target.closest('[data-qs]');if(q){proefSheet(q.dataset.qs,false,false,{cijfer:+q.dataset.v});return}
+ const k=e.target.closest('[data-qskip]');if(k)patchWine(k.dataset.qskip,{nagevraagd:k.dataset.op}).catch(()=>toast('Opslaan lukte niet.'))});
 /* ---------- start ---------- */
 async function init(){
  route();
@@ -939,8 +1021,9 @@ async function init(){
  const done=(snap)=>{S.loaded=true;if(!snap.metadata.fromCache){clearTimeout(timer);setSync('')}else setSync('Laatst bekende stand')};
  db.collection('wijnen').onSnapshot(snap=>{got.w=true;S.wines=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));done(snap);onData()},err=>{clearTimeout(timer);S.loaded=true;setSync(err?.code==='revoked'?'':'Kelder niet bereikbaar.');onData()});
  db.collection('proeverijen').onSnapshot(snap=>{got.t=true;S.tastings=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));onData()},()=>{});
+ db.collection('verlanglijst').onSnapshot(snap=>{S.wish=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(S.view==='ontdek')rOntdek();else if(S.view==='sommelier'&&S.somm&&!S.somm.busy)rSomm()},()=>{});
  db.collection('instellingen').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='winkels');S.shops=d?fixShops(d.data()?.lijst):null;if(S.view==='ontdek')rOntdek();
-  const av=snap.docs.find(x=>x.id==='avond')?.data();if(!S.avondGeladen){S.avondGeladen=true;if(!S.somm&&av?.datum===today()&&Array.isArray(av.turns)&&av.turns.length){S.somm={q:'',busy:false,turns:av.turns.filter(t=>t&&t.res&&Array.isArray(t.res.keuzes)).map(t=>({q:str(t.q,800)||'',res:{uitleg:null,keuzes:[],kopen:[],weetjes:[],onzeker:[],tip:null,...t.res,checking:false}}))};if(S.view==='sommelier')rSomm()}}},()=>{});
+  const av=snap.docs.find(x=>x.id==='avond')?.data();if(!S.avondGeladen){S.avondGeladen=true;if(!S.somm&&av?.datum===today()&&Array.isArray(av.turns)&&av.turns.length){S.somm={q:'',busy:false,turns:av.turns.filter(t=>t&&t.res&&Array.isArray(t.res.keuzes)).map(t=>({q:str(t.q,800)||'',res:{uitleg:null,keuzes:[],kopen:[],kaart:[],weetjes:[],onzeker:[],tip:null,...t.res,checking:false}}))};if(S.view==='sommelier')rSomm()}}},()=>{});
 }
 init();
 }
