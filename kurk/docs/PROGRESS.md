@@ -13,12 +13,17 @@
 - Voorraad als gebeurtenissenlog; reserveren; corrigeren (jouw correcties winnen); archief bij voorraad 0.
 - Drinkradar (6 categorieën) met tijdlijnen; Vandaag-dashboard, uitgelichte wijn, herinneringen.
 - Fles openen met serveeradvies → proefnotitie (cijfer, tekst, Claude-structuur alleen uit eigen woorden).
-- Keldermeester: advies uitsluitend uit de eigen voorraad (ids gecontroleerd in code).
+- Keldermeester: legt uit wat een gerecht van een wijn vraagt, kiest uit de eigen voorraad (ids gecontroleerd in code)
+  met per fles hoe goed hij past, en geeft koopadvies (stijl, voorbeelden, richtprijs) met zoeklinks naar je eigen
+  wijnwinkels als er niets geschikts ligt. Doorvragen kan; het gesprek telt mee in het vervolgantwoord.
+- Mijn wijnwinkels (Ontdek): kiezen uit voorstellen of een eigen winkel toevoegen (website + optionele zoeklink met `{q}`);
+  zonder zoeklink zoekt KURK. via Google binnen die website.
 - Ontdek: proefboek, kelder in cijfers, export (JSON) en herstel.
 
 ### Datamodel in de artifact-database
 - `wijnen/<id>`: identiteit, `fotoIds`, `aankopen[]`, `gebeurtenissen[]` (bron van de voorraad), `gereserveerd`,
   `paspoort` (+ `herkomst` per onderdeel), `paspoortStatus`, `correcties`, `bronnenVerzoek`, `bronnen[]`.
+- `instellingen/winkels`: `lijst[{naam, domein, zoekUrl}]` (zolang dit ontbreekt gelden drie voorstellen).
 - `proeverijen/<id>`: `wijnId`, `datum`, `cijfer`, `notitie`, `structuur`, `gerecht`, `gelegenheid`, `pk`, `opnieuw`.
 
 ### Bronnenonderzoek (handmatige route)
@@ -28,6 +33,8 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 ## Open punten
 - [ ] Testen op de iPhone in de Claude-app (camera, toestemming voor Claude, foto-upload)
 - [ ] Eigen wijnen invoeren; ervaringen verzamelen
+- [ ] Jurgens vaste wijnwinkels kiezen (nu voorstel: Gall & Gall, Wijnvoordeel, Grapedistrict)
+- [ ] Paspoort wordt alleen gemaakt terwijl de app open is; bij sluiten verschijnt het als *onderbroken* en kan het hervat worden
 - [ ] Later: V2-onderdelen (smaak-DNA, menuplanner, vergelijker) in dezelfde pagina
 
 ## Logboek
@@ -35,3 +42,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 |---|---|
 | 2026-12-06 | Planningsfase (docs) |
 | 2026-12-06 | Koerswijziging naar artifact; V1-light gebouwd, lokaal getest met nagebootste Claude-omgeving en gepubliceerd |
+| 2026-12-06 | Keldermeester: uitleg, geschiktheid, koopadvies met eigen wijnwinkels, doorvragen |
