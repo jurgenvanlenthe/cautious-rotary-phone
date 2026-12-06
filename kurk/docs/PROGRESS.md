@@ -48,6 +48,9 @@
 Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderzoeken en aanvullen:
 `bronnen: [{url, titel, type, geraadpleegd}]` en in `paspoort.herkomst.<veld>` de soort `bron`.
 
+## Testen
+`kurk/test/` bevat een nagebootste Claude-omgeving met testkelder: `node func.js` (functioneel) en `node tour.js [dark]` (schermafdrukken). Zie `test/README.md`.
+
 ## Open punten
 - [ ] Testen op de iPhone in de Claude-app (camera, toestemming voor Claude, foto-upload)
 - [ ] Eigen wijnen invoeren; ervaringen verzamelen
@@ -64,3 +67,4 @@ Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderz
 | 2026-12-06 | Tweede controle op feiten, weetjes en bruggetjes, avondbegeleiding |
 | 2026-12-06 | Proefnotities buiten de deur; drinkvenster en smaakervaringen in sommelieradvies |
 | 2026-12-06 | Snel scoren, wijnkaartfoto, "Hoe was hij?"-herinnering, verlanglijst |
+| 2026-12-06 | Proefrondes (`test/`): zijwaarts scrollen opgelost, kleinere foto op wijnpagina, rustiger Scan-keuzes, compacte winkellinks, sommelier scrolt naar antwoord, mildere zekerheidslabels, snelkoppelingen op Vandaag, welkomstscherm, verse data in corrigeer/voorraad/open |

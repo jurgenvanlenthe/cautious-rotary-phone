@@ -1,0 +1,40 @@
+const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{recursive:true});
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));
+ await pg.route('**/_blob/**',r=>r.fulfill({contentType:'image/jpeg',body:fs.readFileSync('img/w1.jpg')}));
+ await pg.addInitScript({path:'seed.js'});await pg.addInitScript({path:'mock.js'});
+ await pg.goto('http://localhost:8765/index.html#kelder');await pg.waitForTimeout(600);
+ const rows=async()=>pg.$$eval('#kel-list .row',x=>x.length);
+ const ok=(n,c)=>console.log((c?'OK  ':'FAIL')+' '+n);
+ ok('kelder toont 8 wijnen',await rows()===8);
+ await pg.fill('#q','riesling');await pg.waitForTimeout(200);ok('zoeken riesling → 1',await rows()===1);
+ await pg.fill('#q','2019');await pg.waitForTimeout(200);ok('zoeken 2019 → 2',await rows()===2);
+ await pg.fill('#q','nebbiolo');await pg.waitForTimeout(200);ok('zoeken druif nebbiolo → 1',await rows()===1);
+ await pg.fill('#q','');await pg.click('[data-f="k:wit"]');await pg.waitForTimeout(150);ok('filter wit → 2',await rows()===2);
+ await pg.click('[data-f="res"]');await pg.waitForTimeout(150);ok('filter gereserveerd → 1',await rows()===1);
+ await pg.click('[data-f="dronk"]');await pg.waitForTimeout(150);const dr=await rows();ok('filter op dronk → '+dr,dr>=3);
+ await pg.click('[data-f="alles"]');await pg.selectOption('#sort','naam');await pg.waitForTimeout(150);const names=await pg.$$eval('#kel-list .row b',x=>x.map(y=>y.textContent.trim()));ok('sorteer naam: '+names.slice(0,3).join(' | '),true);
+ // reserveer + corrigeer + voorraad
+ await pg.goto('http://localhost:8765/index.html#wijn-w3');await pg.waitForTimeout(500);
+ await pg.click('[data-act=meer]');await pg.click('[data-m=res]');await pg.fill('[name=aantal]','1');await pg.fill('[name=reden]','Verjaardag');await pg.click('#f-res button.btn');await pg.waitForTimeout(200);
+ ok('reservering zichtbaar',(await pg.textContent('#v-wijn')).includes('gereserveerd'));
+ await pg.click('[data-act=meer]');await pg.click('[data-m=cor]');await pg.fill('[name=karakter]','Strak en zout, als een zeebries.');await pg.click('#f-cor button.btn');await pg.waitForTimeout(200);
+ ok('correctie wint in karakter',(await pg.textContent('#v-wijn')).includes('zeebries')&&(await pg.textContent('#v-wijn')).includes('Jouw correctie'));
+ await pg.click('[data-act=meer]');await pg.click('[data-m=voorraad]');await pg.fill('[name=n]','5');await pg.click('#f-vr button.btn');await pg.waitForTimeout(200);
+ await pg.click('[data-seg=essentie]');ok('voorraad 5',(await pg.textContent('#v-wijn dl')).includes('5'));
+ // open laatste fles van w6 → archief
+ await pg.goto('http://localhost:8765/index.html#wijn-w6');await pg.waitForTimeout(400);await pg.click('[data-act=open]');await pg.click('#f-open button.btn');await pg.waitForSelector('#f-proef');await pg.click('.sheet-head .x');await pg.waitForTimeout(150);
+ await pg.goto('http://localhost:8765/index.html#kelder');await pg.waitForTimeout(400);await pg.click('[data-f="archief"]');await pg.waitForTimeout(150);ok('archief bevat Cloudy Bay',(await pg.textContent('#kel-list')).includes('Sauvignon Blanc'));
+ // verwijderen
+ await pg.goto('http://localhost:8765/index.html#wijn-w8');await pg.waitForTimeout(400);await pg.click('[data-act=meer]');await pg.click('[data-m=del]');await pg.click('#d-ok');await pg.waitForTimeout(300);
+ ok('verwijderd → terug naar kelder',pg.url().endsWith('#kelder')&&!(await pg.textContent('#kel-list')).includes('Cauquenina'));
+ // export
+ await pg.click('nav a[data-v=ontdek]');await pg.waitForTimeout(200);await pg.click('#o-exp');await pg.waitForTimeout(200);ok('export toast',(await pg.textContent('#toast')).includes('Export'));
+ // horizontale overflow op alle schermen
+ for(const h of ['vandaag','kelder','wijn-w1','sommelier','ontdek','scan']){await pg.goto('http://localhost:8765/index.html#'+h);await pg.waitForTimeout(350);if(h==='wijn-w1'){for(const sg of ['essentie','sommelier','verdieping','mijn']){await pg.click(`[data-seg=${sg}]`);const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h}/${sg} (${ov})`,ov<=0)}}else{const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h} (${ov})`,ov<=0)}}
+ // lege kelder
+ const p2=await ctx.newPage();await p2.addInitScript(()=>sessionStorage.setItem('mockdb',JSON.stringify({wijnen:[],proeverijen:[],instellingen:[],verlanglijst:[]})));await p2.addInitScript({path:'mock.js'});
+ await p2.goto('http://localhost:8765/index.html');await p2.waitForTimeout(500);await p2.screenshot({path:'l/20-leeg.png'});
+ await p2.goto('http://localhost:8765/index.html#ontdek');await p2.waitForTimeout(400);await p2.screenshot({path:'l/21-ontdek-leeg.png',fullPage:true});
+ await p2.goto('http://localhost:8765/index.html#kelder');await p2.waitForTimeout(400);await p2.screenshot({path:'l/22-kelder-leeg.png'});
+ console.log('errors',errs);await b.close()})();
