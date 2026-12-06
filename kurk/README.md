@@ -5,8 +5,8 @@
 Een persoonlijke digitale wijnkelder, sommelier en wijnencyclopedie voor één wijnliefhebber.
 Installeerbaar als app op iPhone, iPad en desktop.
 
-> **Status:** planningsfase. Er is nog geen applicatiecode. Begin bij
-> [docs/PLAN.md](./docs/PLAN.md).
+> **Status:** V1-light draait als Claude-artifact (gratis, via je eigen Claude-abonnement).
+> Broncode: [`app/index.html`](./app/index.html). Voortgang: [docs/PROGRESS.md](./docs/PROGRESS.md).
 
 ## Documentatie
 
@@ -25,5 +25,6 @@ Installeerbaar als app op iPhone, iPad en desktop.
 
 ## Installatie en gebruik
 
-Volgt in M0 (Next.js, Supabase, Vercel). Benodigd: Node 22+, pnpm, Supabase CLI, Docker (lokale
-database), accounts bij Supabase, Vercel en de Anthropic Console.
+Open het artifact *KURK.* in de Claude-app op je telefoon. De eerste keer vraagt Claude om
+toestemming om de app Claude te laten gebruiken (en foto's te sturen). Wijzigen: pas
+`app/index.html` aan en publiceer opnieuw naar hetzelfde artifact.

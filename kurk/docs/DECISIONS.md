@@ -24,5 +24,8 @@ beslissing krijgt status *vervangen door ADR-xxx*.
 | 017 | AI-inschattingen (drinkvenster, structuur, serveren) toegestaan mits gelabeld met onderbouwing — **afhankelijk van open vraag 1** | open | 2026-12-06 |
 | 018 | Supabase Free + eigen versleutelde back-up tijdens de bouw; Pro bij ingebruikname — **afhankelijk van open vraag 2** | open | 2026-12-06 |
 
+| 019 | **Koerswijziging:** KURK. wordt (voorlopig) gebouwd als Claude-artifact, net als Assie: één pagina (`app/index.html`) met de artifact-database, foto-opslag, Claude via het eigen abonnement en downloads. Geen Next.js, Supabase, Vercel of API-sleutels; geen kosten. Vervangt 002–005, 011, 013, 014 en 018 voor deze fase | aangenomen | 2026-12-06 |
+| 020 | Omdat Claude binnen een artifact niet op internet kan zoeken, komt het paspoort uit Claudes wijnkennis, met per onderdeel het label *Wijnkennis* of *Inschatting* en een zekerheid; geen URL's of critici. Echte bronnen via *bronnenonderzoek*: de wijn markeren, daarna in een gesprek met Claude laten onderzoeken (websearch) en in `wijnen/<id>.bronnen` laten schrijven | aangenomen | 2026-12-06 |
+
 Toelichting per beslissing staat in [ARCHITECTURE.md](./ARCHITECTURE.md), [DATAMODEL.md](./DATAMODEL.md),
 [SOURCES.md](./SOURCES.md) en [AI.md](./AI.md).

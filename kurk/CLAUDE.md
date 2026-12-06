@@ -4,6 +4,14 @@ KURK. – Tussen Kurk & Kelder is een **persoonlijke** wijnapp voor één gebrui
 digitale wijnkelder, sommelier en wijnencyclopedie. Pay-off: *Elke fles een verhaal.*
 Geen SaaS, geen sociale functies, geen Vivino-kloon.
 
+## Huidige vorm
+
+KURK. is een **Claude-artifact** (`app/index.html`, slug `6290fa44-6a38-401f-a09c-fdc1bd03fd05`):
+one HTML-pagina met de capabilities `db` (alleen eigenaar), `sample` (met foto's), `assets`,
+`downloads` en `dictation`. Geen server, geen API-sleutels. Wijzigen = bestand aanpassen,
+lokaal testen met een nagebootste `window.claude` en opnieuw publiceren naar dezelfde slug.
+De documenten over Next.js/Supabase beschrijven een mogelijke latere eigen app.
+
 ## Lees eerst
 
 - `docs/PROGRESS.md` — waar we zijn en wat de volgende stap is (altijd eerst lezen)

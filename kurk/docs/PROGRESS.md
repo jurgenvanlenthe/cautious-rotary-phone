@@ -1,26 +1,37 @@
 # PROGRESS — Voortgang en open punten
 
-Wordt bijgewerkt aan het eind van elke werksessie.
-
 ## Status
 
-**Fase:** planning — wacht op goedkeuring van [PLAN.md](./PLAN.md).
-**Applicatiecode:** nog niet gestart.
+**Fase:** V1-light live als Claude-artifact (zie DECISIONS 019–020).
+**App:** `kurk/app/index.html` (+ iconen), gepubliceerd als artifact *KURK.*
+(https://claude.ai/artifact/DAwZ6oFXa9wC5YJtySyQ1z). Privé; alleen de eigenaar leest en schrijft.
 
-## Logboek
+### Wat werkt
+- Scan: foto (camera/bibliotheek) → Claude leest het etiket → kandidaten → bevestigen → aankoop opslaan; tekstinvoer; handmatig.
+- Duplicaatherkenning (zelfde producent/wijn/cuvée/jaargang → extra aankoop, geen nieuw paspoort).
+- Wijnpaspoort uit Claudes wijnkennis met herkomstlabels: Essentie · Sommelier · Verdieping · Mijn fles.
+- Voorraad als gebeurtenissenlog; reserveren; corrigeren (jouw correcties winnen); archief bij voorraad 0.
+- Drinkradar (6 categorieën) met tijdlijnen; Vandaag-dashboard, uitgelichte wijn, herinneringen.
+- Fles openen met serveeradvies → proefnotitie (cijfer, tekst, Claude-structuur alleen uit eigen woorden).
+- Keldermeester: advies uitsluitend uit de eigen voorraad (ids gecontroleerd in code).
+- Ontdek: proefboek, kelder in cijfers, export (JSON) en herstel.
 
-| Datum | Wat | Door |
-|---|---|---|
-| 2026-12-06 | Planningsfase: plan, product-, design-, architectuur-, datamodel-, bronnen-, AI- en roadmapdocumentatie; CLAUDE.md | Claude Code |
+### Datamodel in de artifact-database
+- `wijnen/<id>`: identiteit, `fotoIds`, `aankopen[]`, `gebeurtenissen[]` (bron van de voorraad), `gereserveerd`,
+  `paspoort` (+ `herkomst` per onderdeel), `paspoortStatus`, `correcties`, `bronnenVerzoek`, `bronnen[]`.
+- `proeverijen/<id>`: `wijnId`, `datum`, `cijfer`, `notitie`, `structuur`, `gerecht`, `gelegenheid`, `pk`, `opnieuw`.
+
+### Bronnenonderzoek (handmatige route)
+Wijnen met `bronnenVerzoek: true` kan Claude in een gesprek met websearch onderzoeken en aanvullen:
+`bronnen: [{url, titel, type, geraadpleegd}]` en in `paspoort.herkomst.<veld>` de soort `bron`.
 
 ## Open punten
+- [ ] Testen op de iPhone in de Claude-app (camera, toestemming voor Claude, foto-upload)
+- [ ] Eigen wijnen invoeren; ervaringen verzamelen
+- [ ] Later: V2-onderdelen (smaak-DNA, menuplanner, vergelijker) in dezelfde pagina
 
-- [ ] Open vragen 1–5 beantwoorden (PLAN.md §6)
-- [ ] Accounts: Anthropic Console (met maandlimiet), Supabase, Vercel
-- [ ] Testset aanleggen: ±25 foto's van eigen etiketten (voor + achter) met juiste identiteit
-- [ ] Verifiëren: Batch API + web search; HEIC/JPEG vanuit iOS file input
-- [ ] Na goedkeuring: M0 starten
-
-## Volgende mijlpaal
-
-M0 — Fundering (zie [ROADMAP.md](./ROADMAP.md)).
+## Logboek
+| Datum | Wat |
+|---|---|
+| 2026-12-06 | Planningsfase (docs) |
+| 2026-12-06 | Koerswijziging naar artifact; V1-light gebouwd, lokaal getest met nagebootste Claude-omgeving en gepubliceerd |

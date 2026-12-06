@@ -1,7 +1,9 @@
 # KURK. — Plan van aanpak (planningsfase)
 
 > *Elke fles een verhaal.*
-> Status: **voorstel ter goedkeuring**. Er is nog geen applicatiecode geschreven.
+> Status: **ingehaald door een koerswijziging (6-12-2026).** KURK. is gebouwd als gratis Claude-artifact;
+> zie [DECISIONS.md](./DECISIONS.md) 019–020 en [PROGRESS.md](./PROGRESS.md). Dit plan blijft staan als
+> referentie voor inhoud, design en een eventuele latere eigen app.
 > Datum: 6 december 2026.
 
 Dit document is het antwoord op de masterprompt. Het bevat de punten die niet in een
