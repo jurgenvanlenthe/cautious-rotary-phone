@@ -334,6 +334,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const NOW=new Date(),Y=NOW.getFullYear();
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+/* Een wijnavond loopt door tot 06:00: een fles die om half één wordt geopend, hoort bij de avond ervoor. */
+const avondDag=()=>{const d=new Date(Date.now()-6*36e5);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const AVOND_MS=10*36e5;
+function geopendNu(e){if(e.type!=='geopend'||!e.ts)return false;return e.ts>=Math.max(S.avondReset||0,Date.now()-AVOND_MS)} /* oude gebeurtenissen zonder tijdstip tellen niet als 'vanavond' */
+const dagdeel=()=>{const h=new Date().getHours();return h<6?'nacht':h<12?'ochtend':h<18?'middag':'avond'};
 const MND=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?`${+m[3]} ${MND[+m[2]-1]} ${m[1]}`:''};
 const dayNo=Math.floor((Date.UTC(Y,NOW.getMonth(),NOW.getDate())-Date.UTC(Y,0,0))/864e5);
@@ -551,7 +556,7 @@ function openSheet(w){
  ${w.paspoort?`<div class="serve"><div><b>${esc(temp)}</b><span>Temperatuur</span></div><div><b>${esc(sv.decanteren||'—')}</b><span>Decanteren</span></div><div><b>${esc(sv.glas||'—')}</b><span>Glas</span></div></div>`:''}
  ${vrij<=0?`<div class="notice">Let op: ${reserved(w)===1?'deze fles is':'deze flessen zijn'} gereserveerd${w.gereserveerd?.reden?' voor '+esc(w.gereserveerd.reden):''}.</div>`:''}
  <form class="form" id="f-open"><label>Wat gebeurt er met de fles?<select name="type"><option value="geopend">Geopend</option><option value="weggegeven">Weggegeven</option><option value="kapot">Kapot of kurk</option></select></label><label>Notitie (optioneel)<input name="notitie" placeholder="Bijv. etentje bij Marieke"></label><button class="btn">Bevestig — voorraad −1</button></form>`,b=>{
-  $('#f-open',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const x=structuredClone(latest(w.id)||w);const eId=uid(),oudRes=structuredClone(x.gereserveerd??null);x.gebeurtenissen=[...(x.gebeurtenissen||[]),{id:eId,datum:today(),type:f.type,delta:-1,notitie:str(f.notitie,200)||''}];if(vrij<=0&&x.gereserveerd)x.gereserveerd={...x.gereserveerd,aantal:Math.max(0,(+x.gereserveerd.aantal||0)-1)};try{await saveWine(x);if(f.type==='geopend'){proefSheet(w.id,{eId,oudRes})}else{closeSheet();toast('Voorraad bijgewerkt.')}}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}});
+  $('#f-open',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const x=structuredClone(latest(w.id)||w);const eId=uid(),oudRes=structuredClone(x.gereserveerd??null);x.gebeurtenissen=[...(x.gebeurtenissen||[]),{id:eId,datum:today(),ts:Date.now(),type:f.type,delta:-1,notitie:str(f.notitie,200)||''}];if(vrij<=0&&x.gereserveerd)x.gereserveerd={...x.gereserveerd,aantal:Math.max(0,(+x.gereserveerd.aantal||0)-1)};try{await saveWine(x);if(f.type==='geopend'){proefSheet(w.id,{eId,oudRes})}else{closeSheet();toast('Voorraad bijgewerkt.')}}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}});
  });
 }
 function lists(){const sup=new Set(),loc=new Set();S.wines.forEach(w=>(w.aankopen||[]).forEach(a=>{a.leverancier&&sup.add(a.leverancier);a.locatie&&loc.add(a.locatie)}));return`<datalist id="dl-sup">${[...sup].map(s=>`<option value="${esc(s)}">`).join('')}</datalist><datalist id="dl-loc">${[...loc].map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`}
@@ -930,7 +935,7 @@ function shopSheet(){sheet(`${head('Eigen wijnwinkel')}<form class="form" id="f-
 const QCH=['Wat moet ik nu openen?','Volgende fles voor vanavond','Biefstuk','Stoofvlees met pruimen','Oude kaas','Vis met beurre blanc','Iets bijzonders voor twee'];
 const FIT={uitstekend:'Past uitstekend',goed:'Past goed',redelijk:'Past redelijk'};
 $('#somm-chips').innerHTML=QCH.map(q=>`<button type="button">${q}</button>`).join('');
-$('#somm-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.textContent;$('#somm-q').value=q;ask(q,q==='Volgende fles voor vanavond'&&!!S.somm?.turns?.length)});
+$('#somm-chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.textContent;$('#somm-q').value=q;ask(q,q==='Volgende fles voor vanavond'&&!!S.somm?.turns?.length&&S.somm.dag===avondDag())});
 $('#somm-form').addEventListener('submit',e=>{e.preventDefault();const q=$('#somm-q').value.trim();if(q)ask(q)});
 function buyHtml(b,ti,bi){const sh=shops();const vb=b.voorbeelden.filter(v=>v.check==='klopt'),vt=b.voorbeelden.filter(v=>v.check&&v.check!=='klopt');
  return`<div class="buycard"><h3>${esc(b.stijl)}</h3>${b.waarom?`<p style="font:400 17px/1.5 var(--serif)">${esc(b.waarom)}</p>`:''}${b.checking?'<p class="small mute"><span class="spin"></span>Voorbeelden worden nagekeken…</p>':''}${vb.length?`<p class="small"><b>Bijvoorbeeld:</b> ${vb.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${vt.length?`<p class="small mute">Niet zeker: ${vt.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${b.prijs?`<p class="small mute">Indicatie ${esc(b.prijs)} per fles</p>`:''}${shopLinks(b.zoekterm)}<p style="margin:8px 0 0">${onWish(b.stijl)?'<span class="small mute">Staat op je verlanglijst</span>':`<button class="lnk" data-wish="${ti}:${bi}" style="padding:0">+ Op mijn verlanglijst</button>`}</p></div>`}
@@ -948,7 +953,7 @@ function turnHtml(t,i){let h=`<div class="turn"><hr class="rule"><p class="lab">
  if(r.onzeker.length)h+=`<p class="lab" style="margin-top:14px">Waar de Keldermeester niet zeker van is</p><ul class="facts2">${r.onzeker.map(x=>`<li class="unsure"><p>${esc(x)}</p><a class="chk" href="${esc(gq(x))}" target="_blank" rel="noopener">Zoek na op internet</a></li>`).join('')}</ul>`;
  if(r.tip)h+=`<hr class="hair"><p class="small"><b>Tip:</b> ${esc(r.tip)}</p>`;
  return h+'</div>'}
-function rSomm(){const o=$('#somm-out'),s=S.somm;$('#somm-go').disabled=!sample||!!s?.busy;rKaart();
+function rSomm(){if(S.somm&&!S.somm.busy&&S.somm.dag&&S.somm.dag!==avondDag())S.somm=null;const o=$('#somm-out'),s=S.somm;$('#somm-go').disabled=!sample||!!s?.busy;rKaart();
  if(!sample){o.innerHTML=`<p class="empty">De Keldermeester heeft Claude nodig. ${window.claude?'Sta KURK. toe Claude te gebruiken als daarom gevraagd wordt.':'Open KURK. in Claude.'}</p>`;return}
  if(!s){o.innerHTML='';return}
  const q2=$('#somm-q2'),keep=q2?.value||'',foc=document.activeElement===q2;
@@ -959,7 +964,7 @@ function rSomm(){const o=$('#somm-out'),s=S.somm;$('#somm-go').disabled=!sample|
  const n2=$('#somm-q2');if(n2&&keep){n2.value=keep}if(n2&&foc)n2.focus();
  $('#somm-stop')?.addEventListener('click',()=>s.ctl?.abort());
  $('#somm-more')?.addEventListener('submit',e=>{e.preventDefault();const q=$('#somm-q2').value.trim();if(q)ask(q,true)});
- $('#somm-new')?.addEventListener('click',()=>{S.somm=null;S.kaart?.urls.forEach(u=>URL.revokeObjectURL(u));S.kaart=null;rKaart(true);$('#somm-q').value='';rSomm();saveAvond(null);window.scrollTo({top:0,behavior:'smooth'})});
+ $('#somm-new')?.addEventListener('click',()=>{S.somm=null;S.avondReset=Date.now();S.kaart?.urls.forEach(u=>URL.revokeObjectURL(u));S.kaart=null;rKaart(true);$('#somm-q').value='';rSomm();saveAvond(null);window.scrollTo({top:0,behavior:'smooth'})});
  $$('[data-ow]',o).forEach(b=>b.addEventListener('click',()=>{const w=S.wines.find(x=>x.id===b.dataset.ow);if(w)openSheet(w)}));
  const at=v=>{const[a,b]=v.split(':').map(Number);return[s.turns[a],b]};
  $$('[data-wish]',o).forEach(x=>x.addEventListener('click',async()=>{const[t,bi]=at(x.dataset.wish);const b=t?.res?.kopen?.[bi];if(!b)return;if(await addWish({soort:'stijl',naam:b.stijl,waarom:b.waarom,voorbeelden:b.voorbeelden.filter(v=>v.check==='klopt').map(v=>v.naam),zoekterm:b.zoekterm,prijs:b.prijs,bron:'Keldermeester: '+t.q.slice(0,80)}))rSomm()}));
@@ -979,12 +984,12 @@ function rKaart(force){const el=$('#somm-kaart');const sig=`${!!(sample&&canImg)
 }
 const wName=id=>{const w=S.wines.find(x=>x.id===id);return w?`${title(w)} ${jg(w)}`.trim():''};
 const plain=o=>JSON.parse(JSON.stringify(o));
-async function saveAvond(s){if(!db)return;try{await db.collection('instellingen').doc('avond').set(s?{datum:today(),turns:plain(s.turns.filter(t=>t.res).slice(-8))}:{datum:'',turns:[]})}catch{}}
+async function saveAvond(s){if(!db)return;try{await db.collection('instellingen').doc('avond').set(s?{datum:avondDag(),turns:plain(s.turns.filter(t=>t.res).slice(-8)),reset:S.avondReset||0}:{datum:'',turns:[],reset:S.avondReset||0})}catch{}}
 const seizoen=()=>['winter','winter','lente','lente','lente','zomer','zomer','zomer','herfst','herfst','herfst','winter'][new Date().getMonth()];
 async function ask(q,door=false){
  if(!sample){rSomm();return}S.somm?.ctl?.abort();
- const prev=door&&S.somm?S.somm.turns.filter(t=>t.res):[];
- const s={q,turns:prev.slice(),busy:true,ctl:new AbortController()};S.somm=s;rSomm();
+ const prev=door&&S.somm&&S.somm.dag===avondDag()?S.somm.turns.filter(t=>t.res):[];
+ const s={q,dag:avondDag(),turns:prev.slice(),busy:true,ctl:new AbortController()};S.somm=s;rSomm();
  requestAnimationFrame(()=>{const l=$$('#somm-out .turn');l[l.length-1]?.scrollIntoView({block:'start',behavior:'smooth'})});
  const av=S.wines.filter(w=>stock(w)>0);
  const rows=av.slice(0,250).map(w=>{const p=w.paspoort||{};const st=pp(w,'structuur')||{};return[w.id,w.producent,title(w),jg(w),KL[w.kleur]||'',[w.appellatie||w.regio,w.land].filter(Boolean).join(', '),(pp(w,'druiven')||[]).map(d=>d.naam).join('/'),(()=>{const v=venster(w);return RAD[radar(w)]+(v?` (drinkvenster ${v.van}–${v.tot}${v.piekVan?`, piek ${v.piekVan}–${v.piekTot}`:''})`:'')})(),stock(w)+' fl',reserved(w)?`${reserved(w)} gereserveerd${w.gereserveerd?.reden?' voor '+w.gereserveerd.reden:''}`:'',pp(w,'karakter')||'',st.body?`body ${st.body}, zuur ${st.zuur??'-'}, tannine ${st.tannine??'-'}, zoet ${st.zoet??'-'}, hout ${st.hout??'-'}`:''].join(' | ')}).join('\n');
@@ -992,12 +997,12 @@ async function ask(q,door=false){
  const scd=S.tastings.filter(t=>t.cijfer);
  const smaak=scd.filter(t=>t.cijfer>=7).sort((a,b)=>b.cijfer-a.cijfer||(b.datum||'').localeCompare(a.datum||'')).slice(0,14).map(tl).join('\n');
  const minder=scd.filter(t=>t.cijfer<=5).sort((a,b)=>a.cijfer-b.cijfer).slice(0,6).map(tl).join('\n');
- const vandaag=S.wines.filter(w=>(w.gebeurtenissen||[]).some(e=>e.type==='geopend'&&e.datum===today())).map(w=>`${title(w)} ${jg(w)} (${KL[w.kleur]||''})`).join(', ');
+ const vandaag=S.wines.filter(w=>(w.gebeurtenissen||[]).some(geopendNu)).map(w=>`${title(w)} ${jg(w)} (${KL[w.kleur]||''})`).join(', ');
  const hist=prev.slice(-5).map(t=>{const r=t.res;return`Jurgen: ${t.q}\nJij: ${r.uitleg||''}${r.kaart?.length?` Van de kaart gekozen: ${r.kaart.map(k=>k.naam).join(', ')}.`:''}${r.keuzes.length?` Gekozen uit de kelder: ${r.keuzes.map(k=>wName(k.id)).filter(Boolean).join(', ')}.`:''}${r.kopen.length?` Beste match om te zoeken: ${r.kopen.map(b=>b.stijl).join(', ')}.`:''}`}).join('\n\n');
  const sh=shops().map(x=>x.naam).join(', ');
  const kaart=S.kaart?.fotos?.length?S.kaart.fotos.slice(0,4):null;
  const prompt=kaart?`Je bent de Keldermeester van KURK.: de persoonlijke sommelier van Jurgen. Hij zit in een restaurant${S.kaart.waar?` (${S.kaart.waar.slice(0,120)})`:''} en heeft de wijnkaart gefotografeerd. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt.
-Het is ${fmtD(today())}, ${seizoen()}.
+Het is ${fmtD(today())}, ${dagdeel()}, ${seizoen()}.
 ${hist?`Eerder in dit gesprek:\n${hist}\n\nNu zegt Jurgen: `:'Wat hij eet of zoekt: '}"""${q.slice(0,800)}"""
 Regels:
 - Kies UITSLUITEND wijnen die leesbaar op de foto's van de wijnkaart staan. Neem naam en prijs over zoals ze op de kaart staan; verzin niets en vul niets aan. Is de kaart (deels) onleesbaar, zeg dat in "uitleg"; is er niets leesbaar, laat "kaart" leeg.
@@ -1008,7 +1013,7 @@ Regels:
 - Zekerheid boven alles: zet elk punt waar je niet zeker van bent (ook twijfel over wat je op de foto leest) kort in "onzeker".
 ${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","kaart":[{"rol":"beste","naam":"","prijs":null,"perGlas":null,"waarom":"","smaak":null}],"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`
  :`Je bent de Keldermeester van KURK.: een persoonlijke sommelier die de kelder van Jurgen kent en hem door de avond begeleidt. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt, en wil er iets van leren.
-Het is ${fmtD(today())}, ${seizoen()}.${vandaag?`\nVandaag al geopend uit de kelder: ${vandaag}.`:''}
+Het is ${fmtD(today())}, ${dagdeel()}, ${seizoen()}.${vandaag?`\nVanavond al geopend uit de kelder: ${vandaag}.`:`\nEr is vanavond nog niets geopend. Ga niet uit van eerdere avonden.`}
 ${hist?`Eerder in dit gesprek:\n${hist}\n\nNu zegt Jurgen: `:'Vraag of gelegenheid: '}"""${q.slice(0,800)}"""
 Regels:
 - Zekerheid boven alles. Beweer niets wat je niet zeker weet. Over flessen uit de kelder baseer je je op de gegevens in de lijst. Zet elk punt in je advies waar je niet zeker van bent kort in "onzeker"; laat "onzeker" leeg als alles vaststaat.
@@ -1100,7 +1105,7 @@ async function init(){
  db.collection('proeverijen').onSnapshot(snap=>{got.t=true;S.tastings=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));onData()},()=>{});
  db.collection('verlanglijst').onSnapshot(snap=>{S.wish=snap.docs.map(d=>({...structuredClone(d.data()),id:d.id}));if(S.view==='ontdek')rOntdek();else if(S.view==='sommelier'&&S.somm&&!S.somm.busy)rSomm()},()=>{});
  db.collection('instellingen').onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==='winkels');S.shops=d?fixShops(d.data()?.lijst):null;if(S.view==='ontdek')rOntdek();
-  const av=snap.docs.find(x=>x.id==='avond')?.data();if(!S.avondGeladen){S.avondGeladen=true;if(!S.somm&&av?.datum===today()&&Array.isArray(av.turns)&&av.turns.length){S.somm={q:'',busy:false,turns:av.turns.filter(t=>t&&t.res&&Array.isArray(t.res.keuzes)).map(t=>({q:str(t.q,800)||'',res:{uitleg:null,keuzes:[],kopen:[],kaart:[],weetjes:[],onzeker:[],tip:null,...t.res,checking:false}}))};if(S.view==='sommelier')rSomm()}}},()=>{});
+  const av=snap.docs.find(x=>x.id==='avond')?.data();if(!S.avondGeladen){S.avondGeladen=true;if(+av?.reset>0)S.avondReset=+av.reset;if(!S.somm&&av?.datum===avondDag()&&Array.isArray(av.turns)&&av.turns.length){S.somm={q:'',dag:avondDag(),busy:false,turns:av.turns.filter(t=>t&&t.res&&Array.isArray(t.res.keuzes)).map(t=>({q:str(t.q,800)||'',res:{uitleg:null,keuzes:[],kopen:[],kaart:[],weetjes:[],onzeker:[],tip:null,...t.res,checking:false}}))};if(S.view==='sommelier')rSomm()}}},()=>{});
 }
 init();
 }

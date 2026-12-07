@@ -62,6 +62,15 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
  // leeg druiven: wijn zonder paspoortdruiven toont Vul aan
  await pg.evaluate(()=>{const db=JSON.parse(sessionStorage.getItem('mockdb'));const w=db.wijnen.find(x=>x[0]==='w2')[1];w.land=null;w.regio=null;sessionStorage.setItem('mockdb',JSON.stringify(db))});
  await pg.goto('http://localhost:8765/index.html#wijn-w2');await pg.reload();await pg.waitForTimeout(500);await pg.click('[data-seg=essentie]');ok('ontbrekend land: Vul aan zichtbaar',(await pg.textContent('#v-wijn dl')).includes('Vul aan'));
+ // sommelier: nieuwe dag / nieuw gesprek
+ const vraag=async q=>{await pg.fill('#somm-q',q);await pg.click('#somm-go');await pg.waitForFunction(()=>!document.querySelector('#somm-go').disabled,null,{timeout:8000});await pg.waitForTimeout(300);return pg.evaluate(()=>window.__lastSomm||'')};
+ await pg.evaluate(t=>{const db=JSON.parse(sessionStorage.getItem('mockdb'));const w=db.wijnen.find(x=>x[0]==='w2')[1];w.gebeurtenissen.push({id:'oud',datum:t,type:'geopend',delta:-1,notitie:''});sessionStorage.setItem('mockdb',JSON.stringify(db))},new Date().toISOString().slice(0,10));
+ await pg.goto('http://localhost:8765/index.html#sommelier');await pg.reload();await pg.waitForTimeout(500);
+ let sp=await vraag('Biefstuk');ok('oude geopende fles zonder tijdstip telt niet mee',!/Vanavond al geopend[^\n]*Barbaresco/.test(sp));
+ await pg.goto('http://localhost:8765/index.html#wijn-w4');await pg.waitForTimeout(400);await pg.click('[data-act=open]');await pg.click('#f-open button.btn');await pg.waitForSelector('#f-proef');await pg.click('.sheet-head .x');await pg.waitForTimeout(200);
+ await pg.goto('http://localhost:8765/index.html#sommelier');await pg.waitForTimeout(400);sp=await vraag('Oude kaas');ok('net geopende fles telt mee',sp.includes('Vanavond al geopend'));
+ await pg.click('#somm-new');await pg.waitForTimeout(300);sp=await vraag('Stoofvlees');ok('na Nieuw gesprek: geen eerdere fles meer',sp.includes('nog niets geopend')&&!sp.includes('Eerder in dit gesprek'));
+ await pg.reload();await pg.waitForTimeout(600);sp=await vraag('Vis');ok('reset blijft na herladen',sp.includes('nog niets geopend'));
  // horizontale overflow op alle schermen
  for(const h of ['vandaag','kelder','wijn-w1','sommelier','ontdek','scan']){await pg.goto('http://localhost:8765/index.html#'+h);await pg.waitForTimeout(350);if(h==='wijn-w1'){for(const sg of ['essentie','sommelier','verdieping','mijn']){await pg.click(`[data-seg=${sg}]`);const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h}/${sg} (${ov})`,ov<=0)}}else{const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h} (${ov})`,ov<=0)}}
  // lege kelder
