@@ -78,3 +78,4 @@ links, Essentie een regel *Bronnen*. Gemarkeerde wijnen (`bronnenVerzoek`) gaan 
 | 2026-12-06 | Ongedaan maken na scannen en openen; klaar-scherm toont wijn en paspoortstatus |
 | 2026-12-06 | Nachtelijk bronnenonderzoek: weergave in de app, werkwijze (ONDERZOEK.md), eerste twee wijnen onderzocht; afgekapte paspoortteksten opgelost |
 | 2026-12-07 | Gegevens aanpassen: druiven-editor (naam + %, terug naar paspoort), knop op Essentie, "Vul aan" bij ontbrekende druiven/land/appellatie; na wijziging van naam/producent/jaargang melding "paspoort opnieuw maken" en nieuw bronnenonderzoek; gecorrigeerde druiven overal gebruikt (zoeken, statistiek, sommelier, paspoortprompt) |
+| 2026-12-07 | Huisstijl: KURK. Brand Kit doorgevoerd (logo-SVG's in header en welkomstscherm, merktokens, koppen bordeaux, labels mosgroen, donkere modus met bordeaux knoppen, favicon, apple-touch-icon en PWA-manifest) |

@@ -15,54 +15,67 @@ gloed, sparkle-iconen), de standaardlook van shadcn.
 Het referentiekader is redactioneel: de pagina-opbouw van een kwaliteitsmagazine. Een wijnpaspoort
 leest als een artikel met een kop, een lead, een kader en voetnoten (de bronnen).
 
-## 1. Kleur
+## 1. Merk en kleur
 
-### Basispalet
+> **De KURK. Brand Kit v1.0 is leidend** voor alle ontwerp- en implementatiebeslissingen.
+> Bron: [`kurk/brand/`](../brand/) met [`BRAND.md`](../brand/BRAND.md), `brand-tokens.css`,
+> het huisstijloverzicht (`kurk-brand-overzicht.png`) en alle logo's en iconen.
+
+### Logo's (altijd de SVG's uit de kit, nooit nagetypt of opnieuw getekend)
+
+| Bestand | Gebruik in de app |
+|---|---|
+| `kurk-logo.svg` / `-inverse.svg` | Appheader (112 px breed; minimaal ±90 px). Inverse in donkere modus |
+| `kurk-logo-met-payoff.svg` / `-inverse.svg` | Welkomstscherm/onboarding en grote redactionele plekken (≥ 280 px) |
+| `kurk-beeldmerk.svg` / `-inverse.svg` | Kleine UI-onderdelen waar het woordmerk te groot is |
+| `kurk-app-icon-*.png`, `-maskable-512.png` | apple-touch-icon (180) en PWA-manifest (192, 512, maskable) |
+| `kurk-favicon.svg`, `favicon.ico` | Browsericoon |
+
+Vrije ruimte rond een logo: minstens de diameter van de okerpunt. Niet uitrekken, geen schaduw of
+verloop, punt blijft oker, niet op een drukke foto. De **golf** (uit het appicoon) mag als
+redactioneel motief terugkomen, spaarzaam: nu alleen onder het welkomstscherm.
+
+In de artifact staan de bestanden in `app/brand/` en het manifest in `app/manifest.webmanifest`.
+
+### Merktokens (uit `brand-tokens.css`, letterlijk in `app/index.html`)
 
 | Token | Hex | Rol |
 |---|---|---|
-| `--kurk-creme` | `#F4EBDD` | Papier: hoofdachtergrond |
-| `--kurk-papier` | `#FBF6EE` | Verhoogd vlak (sheets, invoervelden) — lichter crème, géén wit |
-| `--kurk-inkt` | `#1F1A1C` | Tekst; warm bijna-zwart |
-| `--kurk-grafiet` | `#6B6260` | Secundaire tekst, metadata |
-| `--kurk-lijn` | `#1F1A1C` @ 14% | Haarlijnen, scheidingen |
-| `--kurk-bordeaux` | `#742D43` | Merk; primaire actie; rode wijn |
-| `--kurk-kobalt` | `#294497` | Links, bronnen, informatie, selectie |
-| `--kurk-oker` | `#E5A14B` | Accentvlak, markering "nu op dronk", witte wijn |
-| `--kurk-mos` | `#344D40` | Bevestiging, "nog bewaren", biologisch/terroir |
+| `--kurk-bordeaux` | `#60091D` | Primair merk, koppen (h1/h2) en acties (knoppen, links) |
+| `--kurk-cream` | `#F4E7D7` | Warme merkachtergrond: het papier |
+| `--kurk-ochre` | `#C88719` | De punt en kleine accenten (vlakken, balken). **Nooit kleine tekst op crème** |
+| `--kurk-green` | `#26372B` | Secundaire typografie: labels in kapitalen, info, herkomst "met bron" |
+| `--kurk-surface` | `#FFFAF4` | Verhoogd vlak (sheets, kaders, invoer) |
+| `--kurk-text` | `#32252A` | Lopende tekst |
+| `--kurk-border` | `#D9C9BD` | Lijnen en randen |
 
-### Contrast (WCAG, gecontroleerd)
+### Afgeleide UI-tokens (licht · donker)
 
-| Combinatie | Ratio | Gebruik |
-|---|---|---|
-| Inkt op crème | 14,5 : 1 | alle tekst |
-| Bordeaux op crème | 8,1 : 1 | koppen, knoppen, tekst |
-| Kobalt op crème | 7,5 : 1 | links, tekst |
-| Mos op crème | 7,8 : 1 | tekst |
-| Grafiet op crème | 5,0 : 1 | metadata (AA) |
-| Crème op bordeaux | 8,1 : 1 | primaire knop |
-| Inkt op oker | 7,8 : 1 | tekst op okervlak |
-| **Oker op crème** | **1,9 : 1** | **nooit voor tekst of iconen** — alleen vlakken en balken |
+| Token | Licht | Donker ("kelder bij kaarslicht") | Rol |
+|---|---|---|---|
+| `--bg` | crème | `#1B1114` | Achtergrond |
+| `--pap` | surface | `#251A1D` | Vlakken |
+| `--ink` | text | crème | Tekst |
+| `--kop` | bordeaux | crème | Koppen |
+| `--act` / `--onact` | bordeaux / surface | `#86182F` / surface | Primaire knop, Scan, gekozen score |
+| `--bord` | bordeaux | `#E3A1AF` | Links, accenten, focus |
+| `--mos` / `--kob` | green | `#AFC6B3` | Labels, info, bronnen |
+| `--oker` | ochre | ochre | Accentvlakken, "waarschijnlijk optimaal" |
+| `--salie` | `#8C9A6C` | `#B4C092` | "Drinkbaar" |
+| `--bewaar` | green | `#5E7D64` | "Nog bewaren" |
 
-### Semantische kleuren
+**Drinkradar**: nog bewaren = groen → drinkbaar = salie → waarschijnlijk optimaal = oker →
+binnenkort = bordeaux → over de piek = grijs; onbekend = stippellijn.
 
-- **Wijntype** (kleine stip/streep, nooit hele vlakken): rood = bordeaux; wit = oker; rosé = `#D98C8C`;
-  mousserend = kobalt; versterkt/zoet = `#8A5A2B` (amber); oranje = `#C9702E`.
-- **Drinkradar**: nog bewaren = mos; drinkbaar = kobalt; waarschijnlijk optimaal = oker-vlak met
-  inkt; binnenkort overwegen = bordeaux; mogelijk over de piek = grafiet doorgestreept; onbekend =
-  lijnkleur met stippellijn.
-- **Herkomst van informatie** (zie §4.6): bron = kobalt; producent = inkt; criticus = bordeaux;
-  AI-inschatting = grafiet, cursief; persoonlijk = mos.
-
-Dark mode: niet in V1. Het crèmepapier ís de identiteit. Mogelijk in V3 als "kelderlicht"
-(inkt-achtergrond, crème tekst).
+**Herkomst**: jouw correctie = bordeaux; met bron = groen; zeker/vrij zeker = inkt;
+inschatting = grijs cursief.
 
 ## 2. Typografie
 
 | Rol | Voorstel | Alternatief | Gebruik |
 |---|---|---|---|
-| Redactioneel (serif) | **Newsreader** (variabel, optical size) | Source Serif 4 | Wijnnamen, koppen, leads, grote cijfers |
-| Interface (sans) | **Instrument Sans** | Inter Tight | Knoppen, formulieren, lijsten, navigatie |
+| Redactioneel (serif) | **Newsreader** (variabel, optical size), fallback Georgia (merktoken `--kurk-font-display`) | Source Serif 4 | Wijnnamen, koppen (600, bordeaux), leads, grote cijfers |
+| Interface (sans) | **Instrument Sans**, fallback systeem-sans (merktoken `--kurk-font-ui`) | Inter Tight | Knoppen, formulieren, lijsten, navigatie |
 | Data (mono) | **IBM Plex Mono** | JetBrains Mono | Jaargangen, temperaturen, labels in kapitalen, bronverwijzingen |
 
 Alle drie zijn open source (OFL) en worden zelf gehost via `next/font`, dus zonder externe

@@ -1,0 +1,16 @@
+{
+  "name": "KURK. — Tussen Kurk & Kelder",
+  "short_name": "KURK.",
+  "description": "Elke fles een verhaal.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#F4E7D7",
+  "background_color": "#F4E7D7",
+  "icons": [
+    { "src": "brand/kurk-app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/kurk-app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/kurk-app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

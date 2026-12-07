@@ -39,6 +39,9 @@ De documenten over Next.js/Supabase beschrijven een mogelijke latere eigen app.
 
 ## Stijl en ontwerp
 
+- **De KURK. Brand Kit (`brand/`, zie `brand/BRAND.md`) is leidend.** Gebruik de SVG-logo's en iconen uit de kit;
+  ontwerp geen nieuwe logo's en typ het logo niet na met een font. Kleuren komen uit `brand-tokens.css`.
+
 - Interface volledig in het **Nederlands** (je-vorm, warm, precies). Code, identifiers en commits in het Engels.
 - Volg `docs/DESIGN.md`: tokens uit `src/styles/tokens.css`; **geen** schaduwen, gradients,
   radius > 2px (behalve chips), emoji in de UI of wijnclichés. Oker nooit als tekstkleur.

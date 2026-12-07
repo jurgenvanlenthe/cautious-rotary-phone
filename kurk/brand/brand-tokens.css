@@ -1,0 +1,12 @@
+/* KURK. — core brand tokens */
+:root {
+  --kurk-bordeaux: #60091D;
+  --kurk-cream: #F4E7D7;
+  --kurk-ochre: #C88719;
+  --kurk-green: #26372B;
+  --kurk-text: #32252A;
+  --kurk-surface: #FFFAF4;
+  --kurk-border: #D9C9BD;
+  --kurk-font-display: Georgia, "Times New Roman", serif;
+  --kurk-font-ui: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}

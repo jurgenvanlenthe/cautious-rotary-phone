@@ -6,20 +6,29 @@
 <title>KURK.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Instrument+Sans:wght@400..600&display=swap">
-<link rel="icon" type="image/png" href="icon-64.png">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#742D43">
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="brand/kurk-favicon.svg">
+<link rel="apple-touch-icon" href="brand/kurk-app-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="KURK.">
+<meta name="theme-color" content="#F4E7D7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1114" media="(prefers-color-scheme: dark)">
 <style>
-/* VOICE: een warme, precieze keldermeester; korte Nederlandse labels, licht ironisch, nooit snobistisch.
+/* Huisstijl: KURK. Brand Kit v1.0 (kurk/brand/BRAND.md) is leidend.
+   VOICE: een warme, precieze keldermeester; Dutch Design meets premium culinair magazine. Bourgondisch, nooit snobistisch.
    IDEA: een culinair magazine dat je kelderboek is: elke fles een artikel, lijnen in plaats van kaarten.
-   PICTURE: de kelder zelf: grote cijfers, etiketfoto's, drinkvenster-tijdlijnen en structuurbalken.
-   COLOUR and TYPE: crème papier, inkt, bordeaux als merk, kobalt voor info, oker voor "op dronk", mos voor bewaren; Newsreader + Instrument Sans.
+   COLOUR: crème als papier, bordeaux voor merk, koppen en acties, oker alleen als punt en accent, mosgroen voor secundaire tekst en info.
+   TYPE: redactionele serif (Newsreader, Georgia als fallback) voor koppen; heldere sans (Instrument Sans, systeem-sans) voor bediening. Logo altijd als SVG.
    LAYOUT: één kolom tot 760px, tabbalk onderaan met Scan in het midden; paspoort als spread vanaf 900px. */
+/* KURK. — core brand tokens (brand-tokens.css) */
+:root{--kurk-bordeaux:#60091D;--kurk-cream:#F4E7D7;--kurk-ochre:#C88719;--kurk-green:#26372B;--kurk-text:#32252A;--kurk-surface:#FFFAF4;--kurk-border:#D9C9BD;
+--kurk-font-display:Georgia,"Times New Roman",serif;--kurk-font-ui:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+/* Design system: afgeleid van de merktokens; donker = dezelfde kelder bij kaarslicht */
 :root{color-scheme:light dark;
---bg:light-dark(#F4EBDD,#17120F);--pap:light-dark(#FBF6EE,#211A17);--ink:light-dark(#1F1A1C,#F4EBDD);--mute:light-dark(#6B6260,#B5A99D);
---line:light-dark(rgba(31,26,28,.15),rgba(244,235,221,.17));--bord:light-dark(#742D43,#E39AAE);--onb:light-dark(#F4EBDD,#17120F);
---kob:light-dark(#294497,#A7B8F2);--oker:#E5A14B;--mos:light-dark(#344D40,#A3C7B1);--warn:light-dark(#9B1C2E,#FF9AA6);
---serif:"Newsreader",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,sans-serif}
+--bg:light-dark(var(--kurk-cream),#1B1114);--pap:light-dark(var(--kurk-surface),#251A1D);--ink:light-dark(var(--kurk-text),var(--kurk-cream));--mute:light-dark(#6E5E5B,#BBA99D);
+--line:light-dark(var(--kurk-border),rgba(244,231,215,.17));--bord:light-dark(var(--kurk-bordeaux),#E3A1AF);--onb:light-dark(var(--kurk-surface),#1B1114);
+--kob:light-dark(var(--kurk-green),#AFC6B3);--oker:var(--kurk-ochre);--mos:light-dark(var(--kurk-green),#AFC6B3);--salie:light-dark(#8C9A6C,#B4C092);--kop:light-dark(var(--kurk-bordeaux),var(--kurk-cream));--bewaar:light-dark(var(--kurk-green),#5E7D64);--act:light-dark(var(--kurk-bordeaux),#86182F);--onact:var(--kurk-surface);--warn:light-dark(#A3271C,#FF9A8C);
+--serif:"Newsreader",var(--kurk-font-display);--sans:"Instrument Sans",var(--kurk-font-ui)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -27,15 +36,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);o
 body.noscroll{overflow:hidden}
 .wrap{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(5vw,16px) calc(104px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;line-height:1.08;text-wrap:balance}
-h1{font-size:clamp(34px,8vw,46px);letter-spacing:-.015em}
-h2{font-size:26px;margin:0 0 10px}
+h1,h2{color:var(--kop);font-weight:600}
+h1{font-size:clamp(34px,8vw,46px);letter-spacing:-.02em}
+h2{font-size:26px;margin:0 0 10px;letter-spacing:-.01em}
 h3{font-size:20px}
 p{margin:0 0 10px}
-a{color:var(--kob)}
+a{color:var(--bord)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;border-radius:2px;min-height:44px;padding:0 14px}
-:focus-visible{outline:2px solid var(--kob);outline-offset:2px}
-.btn{background:var(--bord);color:var(--onb);font-weight:600}
+:focus-visible{outline:2px solid var(--bord);outline-offset:2px}
+.btn{background:var(--act);color:var(--onact);font-weight:600}
 .btn2{border:1px solid var(--ink);font-weight:600}
 label.btn2{min-height:44px;border-radius:2px}
 a.btn,a.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:2px;text-decoration:none}
@@ -44,25 +54,29 @@ a.btn2{color:var(--ink)}
 .welcome li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line);font:400 18px/1.45 var(--serif)}
 .welcome li::before{content:counter(s);font:300 28px/1 var(--serif);color:var(--bord)}
 .welcome small{display:block;font:14px/1.4 var(--sans);color:var(--mute);margin-top:2px}
-.lnk{color:var(--kob);text-decoration:underline;text-underline-offset:3px;padding:0 4px}
+.lnk{color:var(--bord);text-decoration:underline;text-underline-offset:3px;padding:0 4px}
 .danger{border:1px solid var(--warn);color:var(--warn);font-weight:600}
 button:disabled{opacity:.4;cursor:default}
-.lab{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.lab{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mos)}
 .mute{color:var(--mute)}.small{font-size:13px}
 .rule{border:0;border-top:2px solid var(--ink);margin:18px 0 14px}
 .hair{border:0;border-top:1px solid var(--line);margin:16px 0}
 .num{font-variant-numeric:tabular-nums lining-nums}
 /* kop */
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
-.brand b{display:block;font:600 30px/1 var(--serif);letter-spacing:-.02em;color:var(--bord)}
-.brand span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.brand{display:block;line-height:0;padding:4px 0 2px}.brand img{display:block;width:112px;height:auto}
+.logo-d{display:none!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .logo-l{display:none!important}:root:not([data-theme=light]) .logo-d{display:block!important}}
+:root[data-theme=dark] .logo-l{display:none!important}:root[data-theme=dark] .logo-d{display:block!important}
+.golf{display:block;width:100%;height:auto;color:var(--bord)}
+.hero-logo img{display:block;width:min(320px,86%);height:auto;margin:8px 0 4px}
 .sync{font-size:13px;color:var(--mute);text-align:right}
 /* tabbalk */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px max(6px,calc(50vw - 372px)) calc(4px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 nav a{display:grid;justify-items:center;gap:1px;text-decoration:none;color:var(--mute);font-size:11.5px;font-weight:600;padding:6px 0 4px;border-top:2px solid transparent}
 nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 nav a.on{color:var(--bord);border-top-color:var(--bord)}
-nav a.scan span.ic{display:grid;place-items:center;width:46px;height:34px;background:var(--bord);color:var(--onb);border-radius:2px;margin-top:-2px}
+nav a.scan span.ic{display:grid;place-items:center;width:46px;height:34px;background:var(--act);color:var(--onact);border-radius:2px;margin-top:-2px}
 nav a.scan.on{border-top-color:transparent}
 /* vandaag */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
@@ -74,7 +88,7 @@ nav a.scan.on{border-top-color:transparent}
 .strip i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
 .legend button{min-height:32px;padding:0;display:flex;align-items:center;gap:6px;color:var(--ink)}
-.c-bewaren{background:var(--mos)}.c-drinkbaar{background:var(--kob)}.c-optimaal{background:var(--oker)}.c-binnenkort{background:var(--bord)}.c-over{background:var(--mute)}.c-onbekend{background:transparent;outline:1px dashed var(--mute);outline-offset:-1px}
+.c-bewaren{background:var(--bewaar)}.c-drinkbaar{background:var(--salie)}.c-optimaal{background:var(--oker)}.c-binnenkort{background:var(--bord)}.c-over{background:var(--mute)}.c-onbekend{background:transparent;outline:1px dashed var(--mute);outline-offset:-1px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:99px;flex:none}
 .feat{display:grid;gap:14px;margin-top:6px;text-decoration:none;color:inherit}
 .feat .ph{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--pap);border:1px solid var(--line)}
@@ -141,7 +155,7 @@ nav a.scan.on{border-top-color:transparent}
 .facts dd{margin:0;font:400 17px/1.4 var(--serif)}
 .facts .wide{grid-column:1/-1}
 .hk{display:inline-block;font:600 11px/1 var(--sans);letter-spacing:.04em;padding:4px 6px;border:1px solid currentColor;border-radius:99px;margin-left:6px;vertical-align:2px;white-space:nowrap}
-.hk.kn{color:var(--ink)}.hk.est{color:var(--mute);font-style:italic}.hk.me{color:var(--mos)}.hk.src{color:var(--kob)}
+.hk.kn{color:var(--ink)}.hk.est{color:var(--mute);font-style:italic}.hk.me{color:var(--bord)}.hk.src{color:var(--kob)}
 .serve{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0}
 .serve div{border-top:2px solid var(--ink);padding-top:6px;min-width:0}
 .serve b{display:block;font:300 clamp(19px,5.4vw,24px)/1.15 var(--serif);font-variant-numeric:lining-nums;overflow-wrap:anywhere;hyphens:auto}
@@ -160,7 +174,7 @@ a.ref,span.ref{display:inline-block;min-width:16px;margin-left:3px;padding:0 4px
 .facts2 .k{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mos)}
 .facts2 li.unsure .k{color:var(--mute)}
 .facts2 li.unsure p{color:var(--mute)}
-.chk{font-size:13px;color:var(--kob);text-decoration:underline;text-underline-offset:3px}
+.chk{font-size:13px;color:var(--bord);text-decoration:underline;text-underline-offset:3px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}.acts .grow{flex:1}
 .hist{list-style:none;margin:0;padding:0;font-size:15px}.hist li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
 .hist .num{white-space:nowrap}
@@ -189,7 +203,7 @@ a.ref,span.ref{display:inline-block;min-width:16px;margin-left:3px;padding:0 4px
 .druif{display:grid;grid-template-columns:minmax(0,1fr) 64px 44px;gap:10px;align-items:end}.druif button{min-height:46px;border:0;background:transparent;color:var(--mute);font-size:22px;cursor:pointer}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-details.more>summary{cursor:pointer;color:var(--kob);font-size:15px;min-height:40px;display:flex;align-items:center;list-style:none}
+details.more>summary{cursor:pointer;color:var(--bord);font-size:15px;min-height:40px;display:flex;align-items:center;list-style:none}
 details.more>summary::-webkit-details-marker{display:none}
 details.more[open]>summary{margin-bottom:8px}
 .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--ink);width:max-content}
@@ -226,9 +240,9 @@ details.more[open]>summary{margin-bottom:8px}
 .x{font-size:26px;line-height:1;padding:0 8px;color:var(--mute)}
 .scores{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
 .scores button{min-height:48px;padding:0;border:1px solid var(--line);font:400 20px var(--serif)}
-.scores button.on{background:var(--bord);color:var(--onb);border-color:var(--bord)}
+.scores button.on{background:var(--act);color:var(--onact);border-color:var(--act)}
 .scores.big button{min-height:54px;font-size:22px}
-details.meer summary{cursor:pointer;color:var(--kob);font-size:14px;min-height:40px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+details.meer summary{cursor:pointer;color:var(--bord);font-size:14px;min-height:40px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
 label.btn2.plain{display:inline-flex;align-items:center;padding:0 14px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}
 .hid{position:absolute;width:1px;height:1px;opacity:0}
 .nudge{border:1px solid var(--line);background:var(--pap);padding:14px;margin-top:16px}
@@ -254,7 +268,7 @@ label.btn2.plain{display:inline-flex;align-items:center;padding:0 14px;cursor:po
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><b>KURK.</b><span>Tussen Kurk &amp; Kelder</span></div>
+ <a class="brand" href="#vandaag" aria-label="KURK. – naar Vandaag"><img class="logo-l" src="brand/kurk-logo.svg" alt="KURK." width="112" height="34"><img class="logo-d" src="brand/kurk-logo-inverse.svg" alt="KURK." width="112" height="34"></a>
  <div id="sync" class="sync" role="status" aria-live="polite">Kelder openen…</div>
 </header>
 
@@ -403,7 +417,7 @@ function rVandaag(){
  const dagen=d=>Math.round((Date.parse(today())-Date.parse(d))/864e5);
  const naV=S.wines.map(w=>({w,op:(w.gebeurtenissen||[]).filter(e=>e.type==='geopend').map(e=>e.datum).sort().pop()})).filter(({w,op})=>op&&op<today()&&dagen(op)<=4&&w.nagevraagd!==op&&!S.tastings.some(t=>t.wijnId===w.id&&(t.datum||'')>=op)).slice(0,2);
  h+=naV.map(({w,op})=>`<div class="nudge"><p class="lab" style="margin:0">Nog even scoren</p><h2>Hoe was de ${esc(title(w))} ${esc(jg(w))}?</h2><p class="mute small" style="margin:0 0 10px">Geopend ${dagen(op)===1?'gisteren':esc(fmtD(op))}. Tik een cijfer.</p><div class="scores">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button data-qs="${esc(w.id)}" data-v="${i}">${i}</button>`).join('')}</div><button class="lnk" data-qskip="${esc(w.id)}" data-op="${esc(op)}" style="padding:0;margin-top:8px">Niet scoren</button></div>`).join('');
- if(!S.wines.length){el.innerHTML=h+`<hr class="rule"><h2 style="margin-top:6px">Welkom bij KURK.</h2><ol class="welcome"><li><span>Scan je flessen<small>Een foto van het etiket is genoeg; KURK. zoekt het verhaal erbij.</small></span></li><li><span>Vraag de Keldermeester<small>Wat je eet, wat je al dronk: hij kiest uit je kelder of zegt wat je kunt kopen.</small></span></li><li><span>Scoor wat je proeft<small>Thuis of in een restaurant, in tien seconden. Zo leert KURK. je smaak.</small></span></li></ol><div class="acts"><a class="btn grow" href="#scan">Scan je eerste fles</a><a class="btn2" href="#sommelier">Vraag iets</a></div>`;bindToday();return}
+ if(!S.wines.length){el.innerHTML=h+`<hr class="rule"><div class="hero-logo"><img class="logo-l" src="brand/kurk-logo-met-payoff.svg" alt="KURK. Tussen Kurk &amp; Kelder" width="320" height="129"><img class="logo-d" src="brand/kurk-logo-met-payoff-inverse.svg" alt="KURK. Tussen Kurk &amp; Kelder" width="320" height="129"></div><p class="lead" style="margin:14px 0 4px">Elke fles een verhaal. Zo begin je:</p><ol class="welcome"><li><span>Scan je flessen<small>Een foto van het etiket is genoeg; KURK. zoekt het verhaal erbij.</small></span></li><li><span>Vraag de Keldermeester<small>Wat je eet, wat je al dronk: hij kiest uit je kelder of zegt wat je kunt kopen.</small></span></li><li><span>Scoor wat je proeft<small>Thuis of in een restaurant, in tien seconden. Zo leert KURK. je smaak.</small></span></li></ol><div class="acts"><a class="btn grow" href="#scan">Scan je eerste fles</a><a class="btn2" href="#sommelier">Vraag iets</a></div><svg class="golf" viewBox="0 720 1024 304" preserveAspectRatio="none" style="height:56px;margin-top:28px" aria-hidden="true"><path fill="currentColor" d="M0 902 C235 1001 457 930 665 830 C829 751 931 723 1024 733 V1024 H0Z"/></svg>`;bindToday();return}
  h+=`<hr class="rule"><p class="lab">De Keldermeester</p><h2>Wat eten we vanavond?</h2><form class="ask" id="t-ask"><input id="t-q" placeholder="Vertel wat er op tafel komt" aria-label="Wat eten we vanavond?" autocomplete="off"><button class="btn">Vraag</button></form>`;
  const cnt={};rs.forEach(x=>cnt[x.r]=(cnt[x.r]||0)+stock(x.w));
  h+=`<hr class="rule"><div class="bar2"><p class="lab" style="margin:0">Drinkradar</p><a href="#kelder" class="small">Alle flessen</a></div><div class="strip" aria-hidden="true">${ORDER.filter(k=>cnt[k]).map(k=>`<i class="c-${k}" style="width:${(cnt[k]/fl*100).toFixed(1)}%"></i>`).join('')}</div><div class="legend">${ORDER.filter(k=>cnt[k]).map(k=>`<button data-radar="${k}"><i class="dot c-${k}"></i>${cnt[k]} ${RAD[k].toLowerCase()}</button>`).join('')}</div>`;
