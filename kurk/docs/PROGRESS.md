@@ -40,7 +40,7 @@
 
 ### Datamodel in de artifact-database
 - `wijnen/<id>`: identiteit, `fotoIds`, `aankopen[]`, `gebeurtenissen[]` (bron van de voorraad), `gereserveerd`,
-  `paspoort` (+ `herkomst` per onderdeel), `paspoortStatus`, `correcties`, `bronnenVerzoek`, `bronnen[]`.
+  `paspoort` (+ `herkomst` per onderdeel), `paspoortStatus`, `paspoortVerouderd`, `correcties` (`karakter`, `drinkvenster`, `druiven`), `bronnenVerzoek`, `bronnen[]`.
 - `instellingen/avond`: `{datum, turns[]}` (sommeliergesprek van vandaag).
 - `wijnen/<id>.weetjes`: `{items[{soort, tekst, kelderId, check}], datum}`; `paspoort.check` per verdiepingsonderdeel.
 - `instellingen/winkels`: `lijst[{naam, domein, zoekUrl}]` (zolang dit ontbreekt gelden drie voorstellen).
@@ -77,3 +77,4 @@ links, Essentie een regel *Bronnen*. Gemarkeerde wijnen (`bronnenVerzoek`) gaan 
 | 2026-12-06 | Proefrondes (`test/`): zijwaarts scrollen opgelost, kleinere foto op wijnpagina, rustiger Scan-keuzes, compacte winkellinks, sommelier scrolt naar antwoord, mildere zekerheidslabels, snelkoppelingen op Vandaag, welkomstscherm, verse data in corrigeer/voorraad/open |
 | 2026-12-06 | Ongedaan maken na scannen en openen; klaar-scherm toont wijn en paspoortstatus |
 | 2026-12-06 | Nachtelijk bronnenonderzoek: weergave in de app, werkwijze (ONDERZOEK.md), eerste twee wijnen onderzocht; afgekapte paspoortteksten opgelost |
+| 2026-12-07 | Gegevens aanpassen: druiven-editor (naam + %, terug naar paspoort), knop op Essentie, "Vul aan" bij ontbrekende druiven/land/appellatie; na wijziging van naam/producent/jaargang melding "paspoort opnieuw maken" en nieuw bronnenonderzoek; gecorrigeerde druiven overal gebruikt (zoeken, statistiek, sommelier, paspoortprompt) |
