@@ -71,6 +71,17 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
  await pg.goto('http://localhost:8765/index.html#sommelier');await pg.waitForTimeout(400);sp=await vraag('Oude kaas');ok('net geopende fles telt mee',sp.includes('Vanavond al geopend'));
  await pg.click('#somm-new');await pg.waitForTimeout(300);sp=await vraag('Stoofvlees');ok('na Nieuw gesprek: geen eerdere fles meer',sp.includes('nog niets geopend')&&!sp.includes('Eerder in dit gesprek'));
  await pg.reload();await pg.waitForTimeout(600);sp=await vraag('Vis');ok('reset blijft na herladen',sp.includes('nog niets geopend'));
+// verrassende combinatie
+ sp=await vraag('Biefstuk');let so=await pg.textContent('#somm-out');ok('prompt bevat wijn-spijskader en verrassing',sp.includes('Zo kijk je naar wijn en spijs')&&sp.includes('"verrassing"')&&sp.includes("stijl en aroma's"));
+ ok('verrassende optie getoond met principe',so.includes('Om eens te proberen')&&so.includes('Amontillado-sherry')&&so.includes('Umami als brug')&&so.includes('Let op:'));
+ ok('voorbeeld verrassing nagekeken',so.includes('Lustau Amontillado Los Arcos')&&!/Verrassend · Umami als brug · niet zeker/.test(so));
+ await pg.click('[data-vwish]');await pg.waitForTimeout(300);ok('verrassing op verlanglijst',(await pg.textContent('#somm-out')).includes('Staat op je verlanglijst'));
+ sp=await vraag('Vervolgvraag: medium-rare?');
+ await pg.goto('http://localhost:8765/index.html#wijn-w4');await pg.waitForTimeout(400);await pg.click('[data-seg=sommelier]');
+ const vbtn=pg.locator('#v-wijn [data-act=verras]');ok('knop Verras me op wijnpagina',await vbtn.count()>0);
+ await vbtn.first().click();await pg.waitForFunction(()=>document.querySelector('#v-wijn')?.textContent.includes('Eens proberen'),null,{timeout:6000}).catch(()=>{});
+ const vw=await pg.textContent('#v-wijn');ok('verrassende combinatie in paspoort',vw.includes('Eens proberen')&&vw.includes('Gefrituurde inktvis'));
+ ok('verrassing-prompt noemt klassiekers',(await pg.evaluate(()=>window.__lastVerr||'')).includes('Klassieke combinaties'));
  // horizontale overflow op alle schermen
  for(const h of ['vandaag','kelder','wijn-w1','sommelier','ontdek','scan']){await pg.goto('http://localhost:8765/index.html#'+h);await pg.waitForTimeout(350);if(h==='wijn-w1'){for(const sg of ['essentie','sommelier','verdieping','mijn']){await pg.click(`[data-seg=${sg}]`);const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h}/${sg} (${ov})`,ov<=0)}}else{const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h} (${ov})`,ov<=0)}}
  // lege kelder

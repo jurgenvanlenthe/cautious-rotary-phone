@@ -217,7 +217,7 @@ details.more[open]>summary{margin-bottom:8px}
 .pickcard .th{width:72px;height:92px;object-fit:cover;background:var(--pap);border:1px solid var(--line)}
 .pickcard h3{font-size:21px;margin-bottom:4px}
 .fit{margin:0 0 2px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mos)}
-.fit.redelijk{color:var(--mute)}
+.fit.redelijk{color:var(--mute)}.fit.verras{color:var(--bord)}.verrpp{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .buycard{padding:14px 0;border-top:1px solid var(--line)}
 .buycard h3{font-size:21px;margin-bottom:4px}
 .shoplinks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
@@ -505,7 +505,8 @@ function seg(w,n,r){
   if(temp||sv.decanteren||sv.glas)h+=`<p class="lab">Serveren ${hk(w,'serveren')}</p><div class="serve"><div><b>${esc(temp||'—')}</b><span>Temperatuur</span></div><div><b>${esc(sv.decanteren||'—')}</b><span>Decanteren</span></div><div><b>${esc(sv.glas||'—')}</b><span>Glas</span></div></div><hr class="hair">`;
   const b=bars(w);if(b)h+=`<p class="lab">Structuur ${hk(w,'structuur')}</p>${b}<hr class="hair">`;
   if(Array.isArray(aro)&&aro.length)h+=`<p class="lab">Aroma’s en smaak ${hk(w,'aromas')}</p><div class="aro">${aro.map(a=>`<span>${esc(a)}</span>`).join('')}</div><hr class="hair">`;
-  if(Array.isArray(spijs)&&spijs.length)h+=`<p class="lab">Aan tafel ${hk(w,'spijs')}</p><ul class="pairs">${spijs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><hr class="hair">`;
+  if(Array.isArray(spijs)&&spijs.length)h+=`<p class="lab">Aan tafel ${hk(w,'spijs')}</p><ul class="pairs">${spijs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${svHtml(w)}<hr class="hair">`;
+  else if(w.paspoort?.spijsVerrassing||sample)h+=`<p class="lab">Aan tafel</p>${svHtml(w)}<hr class="hair">`;
   if(pp(w,'bewaren'))h+=`<p class="lab">Bewaaradvies ${hk(w,'bewaren')}</p><p style="font:400 17px/1.55 var(--serif)">${esc(pp(w,'bewaren'))}</p>`;
   return h||'<p class="empty">Hierover is niets met zekerheid bekend.</p>';
  }
@@ -546,7 +547,7 @@ $('#v-wijn').addEventListener('click',e=>{
  const sg=e.target.closest('[data-seg]');if(sg){S.seg=sg.dataset.seg;rWijn();return}
  const im=e.target.closest('[data-img]');if(im){S.img=+im.dataset.img;rWijn();return}
  const a=e.target.closest('[data-act]');if(!a)return;
- ({open:()=>openSheet(w),erbij:()=>erbijSheet(w),meer:()=>meerSheet(w),paspoort:()=>maakPaspoort(w.id),proef:()=>proefSheet(w.id),weetjes:()=>maakWeetjes(w.id),cor:()=>corSheet(w)})[a.dataset.act]?.();
+ ({open:()=>openSheet(w),erbij:()=>erbijSheet(w),meer:()=>meerSheet(w),paspoort:()=>maakPaspoort(w.id),proef:()=>proefSheet(w.id),weetjes:()=>maakWeetjes(w.id),verras:()=>maakVerrassing(w.id),cor:()=>corSheet(w)})[a.dataset.act]?.();
 });
 
 /* ---------- sheets ---------- */
@@ -820,14 +821,17 @@ Je hebt geen internet en werkt uitsluitend vanuit je eigen wijnkennis. Daarom ge
 4. Drinkvenster: jaartallen (van, piekVan, piekTot, tot) als ruime schatting voor een fles die goed bewaard is. Zonder jaargang of als je het niet redelijk kunt inschatten: null.
 5. Structuur op schaal 1 (laag) tot 5 (hoog); tannine null bij wit, rosé en mousserend tenzij relevant.
 6. Schrijf helder, warm Nederlands, zonder superlatieven en marketingtaal. Karakter: één zin van maximaal 14 woorden. Verdieping: per onderwerp 2–4 zinnen, of null als je het niet weet. "jaargang" gaat over het groeijaar in deze streek.
-7. "controleer": 1–3 soorten bronnen waar de gebruiker dit kan nagaan (bijv. "Technische fiche van de producent voor ${w.jaargang||'deze wijn'}"), zonder links.
+7. "spijs": 3 tot 6 gerechten die klassiek en zeker goed passen. "spijsVerrassing": één combinatie die niet voor de hand ligt maar wel werkt op grond van de structuur en aroma's van deze wijn (contrast, een gedeeld aroma als brug, een keuken van elders); "waarom" in één zin die het principe noemt. Null als je niets zeker weet; nooit iets waarvan bekend is dat het botst.
+8. "controleer": 1–3 soorten bronnen waar de gebruiker dit kan nagaan (bijv. "Technische fiche van de producent voor ${w.jaargang||'deze wijn'}"), zonder links.
 
 Antwoord met alleen JSON in exact deze vorm:
-{"karakter":"","stijl":"kort, hooguit 8 woorden","druiven":[{"naam":"","pct":null}],"structuur":{"body":3,"zuur":3,"tannine":3,"zoet":1,"alcohol":3,"hout":2},"aromas":[""],"serveren":{"tempMin":16,"tempMax":18,"decanteren":"kort, bijv. 1 uur of niet nodig","glas":"kort"},"spijs":[""],"bewaren":"","drinkvenster":{"van":2020,"piekVan":2024,"piekTot":2032,"tot":2038},"verdieping":{"huis":null,"wijngaard":null,"terroir":null,"klimaat":null,"vinificatie":null,"jaargang":null,"bijzonder":null},"herkomst":{"karakter":{"soort":"kennis","zekerheid":"middel"},"stijl":{},"druiven":{},"structuur":{},"aromas":{},"serveren":{},"spijs":{},"bewaren":{},"drinkvenster":{},"verdieping":{}},"controleer":[""]}`}
+{"karakter":"","stijl":"kort, hooguit 8 woorden","druiven":[{"naam":"","pct":null}],"structuur":{"body":3,"zuur":3,"tannine":3,"zoet":1,"alcohol":3,"hout":2},"aromas":[""],"serveren":{"tempMin":16,"tempMax":18,"decanteren":"kort, bijv. 1 uur of niet nodig","glas":"kort"},"spijs":[""],"spijsVerrassing":{"gerecht":"","waarom":""},"bewaren":"","drinkvenster":{"van":2020,"piekVan":2024,"piekTot":2032,"tot":2038},"verdieping":{"huis":null,"wijngaard":null,"terroir":null,"klimaat":null,"vinificatie":null,"jaargang":null,"bijzonder":null},"herkomst":{"karakter":{"soort":"kennis","zekerheid":"middel"},"stijl":{},"druiven":{},"structuur":{},"aromas":{},"serveren":{},"spijs":{},"bewaren":{},"drinkvenster":{},"verdieping":{}},"controleer":[""]}`}
+const cleanSV=v=>v&&typeof v==='object'&&str(v.gerecht)&&str(v.waarom)?{gerecht:str(v.gerecht,120),waarom:str(v.waarom,300),check:null}:null;
+const svClaim=(w,v)=>`${title(w)} ${jg(w)} van ${w.producent||'onbekend'} past verrassend goed bij ${v.gerecht}, omdat: ${v.waarom}`;
 function cleanPass(p){if(!p||typeof p!=='object')throw{code:'invalid_json'};
  const yr=v=>{const n=parseInt(v);return n>=1900&&n<=2150?n:null};const sc=v=>{const n=Math.round(+v);return n>=1&&n<=5?n:null};const sl=(a,n,m)=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim()).slice(0,n).map(x=>x.trim().slice(0,m)):[];
  const o={karakter:str(p.karakter,200),stijl:str(p.stijl,140),druiven:Array.isArray(p.druiven)?p.druiven.filter(d=>d&&str(d.naam)).slice(0,10).map(d=>({naam:str(d.naam,60),pct:(+d.pct>0&&+d.pct<=100)?Math.round(+d.pct):null})):[],
-  structuur:null,aromas:sl(p.aromas,14,40),serveren:null,spijs:sl(p.spijs,6,140),bewaren:str(p.bewaren,500),drinkvenster:null,verdieping:{},herkomst:{},controleer:sl(p.controleer,3,160)};
+  structuur:null,aromas:sl(p.aromas,14,40),serveren:null,spijs:sl(p.spijs,6,140),spijsVerrassing:cleanSV(p.spijsVerrassing),bewaren:str(p.bewaren,500),drinkvenster:null,verdieping:{},herkomst:{},controleer:sl(p.controleer,3,160)};
  if(p.structuur&&typeof p.structuur==='object'){const s={};for(const k of['body','zuur','tannine','zoet','alcohol','hout']){const v=sc(p.structuur[k]);if(v)s[k]=v}if(Object.keys(s).length)o.structuur=s}
  const sv=p.serveren||{};const t1=+sv.tempMin,t2=+sv.tempMax;if((t1>=4&&t1<=22)||str(sv.decanteren)||str(sv.glas))o.serveren={tempMin:t1>=4&&t1<=22?Math.round(t1):null,tempMax:t2>=4&&t2<=22?Math.round(t2):null,decanteren:str(sv.decanteren,90),glas:str(sv.glas,60)};
  const dv=p.drinkvenster;if(dv&&yr(dv.van)&&yr(dv.tot)&&yr(dv.tot)>=yr(dv.van))o.drinkvenster={van:yr(dv.van),tot:yr(dv.tot),piekVan:yr(dv.piekVan),piekTot:yr(dv.piekTot)};
@@ -837,10 +841,12 @@ function cleanPass(p){if(!p||typeof p!=='object')throw{code:'invalid_json'};
 async function checkPass(c,w){const cl=[],map=[];
  if(c.druiven.length){cl.push(`${title(w)} ${jg(w)} van ${w.producent||'onbekend'} is gemaakt van: ${c.druiven.map(d=>d.naam+(d.pct?' ('+d.pct+'%)':'')).join(', ')}`);map.push('druiven')}
  for(const k of Object.keys(c.verdieping))if(c.verdieping[k]){cl.push(c.verdieping[k]);map.push(k)}
+ if(c.spijsVerrassing){cl.push(svClaim(w,c.spijsVerrassing));map.push('spijsVerrassing')}
  const oo=await checkClaims(cl,`Wijnpaspoort van ${title(w)} ${jg(w)} van ${w.producent||'onbekend'} (${[w.appellatie,w.regio,w.land].filter(Boolean).join(', ')})`);
  c.check={gedaan:!!oo};if(!oo)return;
  oo.forEach((o,i)=>{const k=map[i];
-  if(k==='druiven'){if(o==='fout'){c.druiven=[];c.herkomst.druiven={soort:'inschatting',zekerheid:'laag'}}else if(o==='twijfel'){c.druiven=c.druiven.map(d=>({...d,pct:null}));c.herkomst.druiven={soort:'inschatting',zekerheid:'laag'}}}
+  if(k==='spijsVerrassing'){if(o==='fout')c.spijsVerrassing=null;else c.spijsVerrassing.check=o}
+  else if(k==='druiven'){if(o==='fout'){c.druiven=[];c.herkomst.druiven={soort:'inschatting',zekerheid:'laag'}}else if(o==='twijfel'){c.druiven=c.druiven.map(d=>({...d,pct:null}));c.herkomst.druiven={soort:'inschatting',zekerheid:'laag'}}}
   else{if(o==='fout')c.verdieping[k]=null;else c.check[k]=o}})}
 async function maakPaspoort(id){
  if(!sample||S.busy[id])return;const w0=latest(id);if(!w0)return;
@@ -890,6 +896,27 @@ Zekerheid gaat boven alles:
 Kelderlijst (id | wijn | kleur | herkomst | druiven):
 ${kel||'(geen andere wijnen)'}
 Antwoord met alleen JSON: {"items":[{"soort":"weetje","tekst":"","kelderId":null}]}`}
+function svHtml(w){const v=w.paspoort?.spijsVerrassing,b=S.busy['sv:'+w.id];
+ if(b)return'<p class="mute small" style="margin-top:12px"><span class="spin"></span>Op zoek naar een verrassende combinatie…</p>';
+ if(v)return`<div class="verrpp"><p class="fit verras">Eens proberen${v.check==='klopt'?'':' · niet zeker'}</p><p style="font:500 18px/1.4 var(--serif);margin:0">${esc(v.gerecht)}</p><p class="small" style="margin:4px 0 0">${esc(v.waarom)}</p>${sample?'<button class="lnk" data-act="verras" style="padding:0;margin-top:4px">Iets anders</button>':''}</div>`;
+ return sample?'<p style="margin:12px 0 0"><button class="btn2" data-act="verras">Verras me: een onverwachte combinatie</button></p>':''}
+async function maakVerrassing(id){const k='sv:'+id;if(!sample||S.busy[k])return;const w0=latest(id);if(!w0?.paspoort)return;
+ S.busy[k]=true;if(S.view==='wijn')rWijn();
+ const st=pp(w0,'structuur')||{},oud=w0.paspoort.spijsVerrassing;
+ const prompt=`Je bent de Keldermeester van KURK., een sommelier met diepe kennis van wijn en spijs. Bedenk voor deze wijn één verrassende of experimentele combinatie met eten: iets wat niet voor de hand ligt maar wel werkt.
+Wijn: ${title(w0)} ${jg(w0)} van ${w0.producent||'onbekende producent'}; ${KL[w0.kleur]||''}; ${[w0.appellatie,w0.regio,w0.land].filter(Boolean).join(', ')}${pp(w0,'druiven')?.length?'; druiven: '+pp(w0,'druiven').map(d=>d.naam).join(', '):''}${w0.paspoort.stijl?'; stijl: '+w0.paspoort.stijl:''}.
+${st.body?`Structuur (1–5): body ${st.body}, zuur ${st.zuur??'-'}, tannine ${st.tannine??'-'}, zoet ${st.zoet??'-'}, alcohol ${st.alcohol??'-'}, hout ${st.hout??'-'}.`:''}${pp(w0,'aromas')?.length?` Aroma's: ${pp(w0,'aromas').join(', ')}.`:''}${pp(w0,'karakter')?` Karakter: ${pp(w0,'karakter')}`:''}
+Klassieke combinaties (niet herhalen): ${(pp(w0,'spijs')||[]).join('; ')||'—'}${oud?`
+Eerder voorgesteld (kies iets anders): ${oud.gerecht}`:''}
+${PAIR_KADER}
+Regels: kies een gerecht uit een andere keuken, met een contrast of een gedeeld aroma als brug; het moet werken op grond van de structuur en aroma's van deze wijn, niet alleen vreemd zijn. Nooit iets waarvan bekend is dat het botst. "gerecht" kort en concreet; "waarom" in één of twee zinnen die het principe noemen.
+Antwoord met alleen JSON: {"gerecht":"","waarom":""}`;
+ try{const v=cleanSV(await sample.json(prompt,{modelTier:'complex',cache:false}));if(!v)throw{code:'invalid_json'};
+  const oo=await checkClaims([svClaim(w0,v)],`Wijn-spijscombinatie voor ${title(w0)} ${jg(w0)}`);v.check=oo?oo[0]:'onbekend';
+  if(v.check==='fout'){toast('Die combinatie hield de controle niet. Probeer het nog eens.');return}
+  const w1=latest(id);if(!w1?.paspoort)return;await patchWine(id,{paspoort:{...w1.paspoort,spijsVerrassing:v}});toast('Een verrassende combinatie, nagekeken.')}
+ catch(e){toast(errCopy(e))}
+ finally{delete S.busy[k];onData()}}
 async function maakWeetjes(id){const k='wt:'+id;if(!sample||S.busy[k])return;const w0=latest(id);if(!w0)return;
  S.busy[k]=true;if(S.view==='wijn')rWijn();
  try{const r=await sample.json(weetPrompt(w0),{modelTier:'complex',cache:false});let items=cleanFacts(r?.items,8);
@@ -940,15 +967,29 @@ $('#somm-chips').addEventListener('click',e=>{const b=e.target.closest('button')
 $('#somm-form').addEventListener('submit',e=>{e.preventDefault();const q=$('#somm-q').value.trim();if(q)ask(q)});
 function buyHtml(b,ti,bi){const sh=shops();const vb=b.voorbeelden.filter(v=>v.check==='klopt'),vt=b.voorbeelden.filter(v=>v.check&&v.check!=='klopt');
  return`<div class="buycard"><h3>${esc(b.stijl)}</h3>${b.waarom?`<p style="font:400 17px/1.5 var(--serif)">${esc(b.waarom)}</p>`:''}${b.checking?'<p class="small mute"><span class="spin"></span>Voorbeelden worden nagekeken…</p>':''}${vb.length?`<p class="small"><b>Bijvoorbeeld:</b> ${vb.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${vt.length?`<p class="small mute">Niet zeker: ${vt.map(v=>esc(v.naam)).join(' · ')}</p>`:''}${b.prijs?`<p class="small mute">Indicatie ${esc(b.prijs)} per fles</p>`:''}${shopLinks(b.zoekterm)}<p style="margin:8px 0 0">${onWish(b.stijl)?'<span class="small mute">Staat op je verlanglijst</span>':`<button class="lnk" data-wish="${ti}:${bi}" style="padding:0">+ Op mijn verlanglijst</button>`}</p></div>`}
+function cleanVerr(v,ids,keuzes,kopen){if(!v||typeof v!=='object'||!str(v.waarom))return null;
+ const id=typeof v.id==='string'&&ids.has(v.id)&&!keuzes.some(k=>k.id===v.id)?v.id:null;const stijl=str(v.stijl,80);if(!id&&!stijl)return null;
+ if(!id&&kopen.some(b=>b.stijl.toLowerCase()===stijl.toLowerCase()))return null;
+ return{id,stijl:id?'':stijl,waarom:str(v.waarom,400),principe:str(v.principe,60),risico:str(v.risico,240),voorbeelden:id?[]:(Array.isArray(v.voorbeelden)?v.voorbeelden:[]).map(x=>str(x,80)).filter(Boolean).slice(0,2).map(naam=>({naam,check:null})),prijs:id?null:str(v.prijs,40),zoekterm:id?null:(str(v.zoekterm,60)||stijl),check:null}}
+function verrHtml(v,ti,busy){const w=v.id&&S.wines.find(x=>x.id===v.id);if(v.id&&!w)return'';
+ const vb=v.voorbeelden.filter(x=>x.check==='klopt'),vt=v.voorbeelden.filter(x=>x.check&&x.check!=='klopt');const zeker=v.check==='klopt';
+ let h=`<p class="lab" style="margin-top:18px">Om eens te proberen</p><div class="buycard verras"><p class="fit verras">Verrassend${v.principe?' · '+esc(v.principe):''}${!busy&&!zeker?' · niet zeker':''}</p>`;
+ if(w)h+=`<p class="lab" style="margin:0">Uit je kelder · ${esc(herkomstLabel(w))} · ${stock(w)} fl.</p><h3>${esc(title(w))} ${esc(jg(w))}</h3>`;else h+=`<h3>${esc(v.stijl)}</h3>`;
+ h+=`<p style="font:400 17px/1.5 var(--serif)">${esc(v.waarom)}</p>${v.risico?`<p class="small mute">Let op: ${esc(v.risico)}</p>`:''}`;
+ if(busy)h+='<p class="small mute"><span class="spin"></span>Wordt nagekeken…</p>';
+ else if(!zeker)h+=`<p class="small mute">De controle kon dit niet met zekerheid bevestigen. <a class="chk" href="${esc(gq((w?title(w):v.stijl)+' '+v.waarom))}" target="_blank" rel="noopener">Zoek na</a></p>`;
+ if(w)return h+`<div class="acts"><button class="btn2" data-ow="${esc(w.id)}">Open deze fles</button><a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="#wijn-${esc(w.id)}">Paspoort</a></div></div>`;
+ return h+`${vb.length?`<p class="small"><b>Bijvoorbeeld:</b> ${vb.map(x=>esc(x.naam)).join(' · ')}</p>`:''}${vt.length?`<p class="small mute">Niet zeker: ${vt.map(x=>esc(x.naam)).join(' · ')}</p>`:''}${v.prijs?`<p class="small mute">Indicatie ${esc(v.prijs)} per fles</p>`:''}${shopLinks(v.zoekterm)}<p style="margin:8px 0 0">${onWish(v.stijl)?'<span class="small mute">Staat op je verlanglijst</span>':`<button class="lnk" data-vwish="${ti}" style="padding:0">+ Op mijn verlanglijst</button>`}</p></div>`}
 function turnHtml(t,i){let h=`<div class="turn"><hr class="rule"><p class="lab">${i?'Daarna':'Voor'}: ${esc(t.q)}</p>`;
  if(t.err)return h+`<div class="notice err">${esc(t.err)}</div></div>`;
  const r=t.res;if(r.uitleg)h+=`<p class="lead">${esc(r.uitleg)}</p>`;
  const ks=r.keuzes.map(k=>[k,S.wines.find(x=>x.id===k.id)]).filter(x=>x[1]);
  if(ks.length)h+=`<p class="lab" style="margin-top:18px">Uit je kelder</p>`+ks.map(([k,w])=>`<div class="pickcard">${foto(w,'th')}<div>${k.geschiktheid?`<p class="fit ${k.geschiktheid}">${FIT[k.geschiktheid]}</p>`:''}<p class="lab" style="margin:0">${esc(herkomstLabel(w))} · ${stock(w)} fl. · ${RAD[radar(w)]}</p><h3>${esc(title(w))} ${esc(jg(w))}</h3><p style="font:400 17px/1.5 var(--serif)">${esc(k.waarom)}</p>${k.serveren?`<p class="small mute">Serveren: ${esc(k.serveren)}</p>`:''}<div class="acts"><button class="btn" data-ow="${esc(w.id)}">Open deze fles</button><a class="btn2" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="#wijn-${esc(w.id)}">Paspoort</a></div></div></div>`).join('');
- if(r.kaart?.length){const ROL={beste:'Beste match',veilig:'Veilige keuze',avontuurlijk:'Avontuurlijk'};
-  h+=`<p class="lab" style="margin-top:18px">Van de wijnkaart</p>${r.kaart.map((k,ki)=>`<div class="kcard"><p class="fit">${ROL[k.rol]||'Keuze'}</p><h3>${esc(k.naam)}</h3>${k.prijs||k.perGlas!=null?`<p class="small mute" style="margin:0 0 4px">${k.prijs?esc(k.prijs):''}${k.perGlas===true?' · per glas':k.perGlas===false?' · per fles':''}</p>`:''}<p style="font:400 17px/1.5 var(--serif);margin:0">${esc(k.waarom)}</p>${k.smaak?`<p class="small" style="margin:6px 0 0;color:var(--mos)">${esc(k.smaak)}</p>`:''}<div class="acts"><button class="btn" data-kscore="${i}:${ki}">Scoor deze wijn</button><button class="btn2" data-kwish="${i}:${ki}" ${onWish(k.naam)?'disabled':''}>${onWish(k.naam)?'Op verlanglijst':'+ Verlanglijst'}</button></div></div>`).join('')}<p class="small mute">Namen en prijzen zijn overgenomen van je foto; kijk even mee op de kaart.</p>`}
+ if(r.kaart?.length){const ROL={beste:'Beste match',veilig:'Veilige keuze',verrassend:'Verrassend',avontuurlijk:'Verrassend'};
+  h+=`<p class="lab" style="margin-top:18px">Van de wijnkaart</p>${r.kaart.map((k,ki)=>`<div class="kcard"><p class="fit${k.rol==='verrassend'||k.rol==='avontuurlijk'?' verras':''}">${ROL[k.rol]||'Keuze'}${k.principe?' · '+esc(k.principe):''}${k.check==='twijfel'||k.check==='onbekend'?' · niet zeker':''}</p><h3>${esc(k.naam)}</h3>${k.prijs||k.perGlas!=null?`<p class="small mute" style="margin:0 0 4px">${k.prijs?esc(k.prijs):''}${k.perGlas===true?' · per glas':k.perGlas===false?' · per fles':''}</p>`:''}<p style="font:400 17px/1.5 var(--serif);margin:0">${esc(k.waarom)}</p>${k.smaak?`<p class="small" style="margin:6px 0 0;color:var(--mos)">${esc(k.smaak)}</p>`:''}<div class="acts"><button class="btn" data-kscore="${i}:${ki}">Scoor deze wijn</button><button class="btn2" data-kwish="${i}:${ki}" ${onWish(k.naam)?'disabled':''}>${onWish(k.naam)?'Op verlanglijst':'+ Verlanglijst'}</button></div></div>`).join('')}<p class="small mute">Namen en prijzen zijn overgenomen van je foto; kijk even mee op de kaart.</p>`}
  else if(r.kopen.length)h+=`<div class="notice">${S.wines.some(w=>stock(w)>0)?'In je kelder ligt hier niets wat echt goed past.':'Je kelder is nog leeg, dus de Keldermeester zegt wat je kunt zoeken.'}</div>`;
  if(r.kopen.length){const zwak=!ks.length||ks.every(([k])=>k.geschiktheid==='redelijk');h+=`<p class="lab" style="margin-top:18px">${zwak?'Om te zoeken bij je winkels':'De beste match, om te zoeken bij je winkels'}</p>${r.kopen.map((b,bi)=>buyHtml(b,i,bi)).join('')}`}
+ if(r.verrassing)h+=verrHtml(r.verrassing,i,!!r.checking);
  if(r.checking&&r.weetjes.length)h+='<p class="small mute" style="margin-top:14px"><span class="spin"></span>Weetjes worden nagekeken…</p>';
  else if(r.weetjes.length)h+=factsHtml(r.weetjes,'Om te onthouden');
  if(r.onzeker.length)h+=`<p class="lab" style="margin-top:14px">Waar de Keldermeester niet zeker van is</p><ul class="facts2">${r.onzeker.map(x=>`<li class="unsure"><p>${esc(x)}</p><a class="chk" href="${esc(gq(x))}" target="_blank" rel="noopener">Zoek na op internet</a></li>`).join('')}</ul>`;
@@ -969,6 +1010,7 @@ function rSomm(){if(S.somm&&!S.somm.busy&&S.somm.dag&&S.somm.dag!==avondDag())S.
  $$('[data-ow]',o).forEach(b=>b.addEventListener('click',()=>{const w=S.wines.find(x=>x.id===b.dataset.ow);if(w)openSheet(w)}));
  const at=v=>{const[a,b]=v.split(':').map(Number);return[s.turns[a],b]};
  $$('[data-wish]',o).forEach(x=>x.addEventListener('click',async()=>{const[t,bi]=at(x.dataset.wish);const b=t?.res?.kopen?.[bi];if(!b)return;if(await addWish({soort:'stijl',naam:b.stijl,waarom:b.waarom,voorbeelden:b.voorbeelden.filter(v=>v.check==='klopt').map(v=>v.naam),zoekterm:b.zoekterm,prijs:b.prijs,bron:'Keldermeester: '+t.q.slice(0,80)}))rSomm()}));
+ $$('[data-vwish]',o).forEach(x=>x.addEventListener('click',async()=>{const t=s.turns[+x.dataset.vwish];const v=t?.res?.verrassing;if(!v||v.id)return;if(await addWish({soort:'stijl',naam:v.stijl,waarom:v.waarom,voorbeelden:v.voorbeelden.filter(y=>y.check==='klopt').map(y=>y.naam),zoekterm:v.zoekterm,prijs:v.prijs,bron:'Keldermeester, verrassend: '+t.q.slice(0,80)}))rSomm()}));
  $$('[data-kwish]',o).forEach(x=>x.addEventListener('click',async()=>{const[t,ki]=at(x.dataset.kwish);const k=t?.res?.kaart?.[ki];if(!k)return;if(await addWish({soort:'wijn',naam:k.naam,waarom:k.waarom,zoekterm:k.naam,bron:'Wijnkaart'+(S.kaart?.waar?' '+S.kaart.waar:'')}))rSomm()}));
  $$('[data-kscore]',o).forEach(x=>x.addEventListener('click',()=>{const[t,ki]=at(x.dataset.kscore);const k=t?.res?.kaart?.[ki];if(!k)return;proefSheet(null,false,true,{xnaam:k.naam,waar:S.kaart?.waar||'',gerecht:s.turns[0]?.q?.slice(0,160)||''})}));
 }
@@ -987,19 +1029,26 @@ const wName=id=>{const w=S.wines.find(x=>x.id===id);return w?`${title(w)} ${jg(w
 const plain=o=>JSON.parse(JSON.stringify(o));
 async function saveAvond(s){if(!db)return;try{await db.collection('instellingen').doc('avond').set(s?{datum:avondDag(),turns:plain(s.turns.filter(t=>t.res).slice(-8)),reset:S.avondReset||0}:{datum:'',turns:[],reset:S.avondReset||0})}catch{}}
 const seizoen=()=>['winter','winter','lente','lente','lente','zomer','zomer','zomer','herfst','herfst','herfst','winter'][new Date().getMonth()];
+const PAIR_KADER=`Zo kijk je naar wijn en spijs:
+- Ontleed het gerecht: wat domineert (vaak de saus, bereiding of garnering, niet het hoofdingrediënt), gewicht en intensiteit, vet, eiwit, zout, zuur, zoet, umami, bitter, pittigheid, kruiden en aroma's.
+- Ken de wijn tot in zijn herkomst: structuur (zuur, tannine, body, alcohol, restzoet, hout, mousse), aromaprofiel en rijpheid, en hoe klimaat, bodem, druif, bereiding en rijping dat profiel verklaren (koel klimaat = meer zuur en spanning, warm klimaat = rijper fruit en meer alcohol, rijping = tertiaire aroma's en zachtere tannine).
+- Vaste wisselwerkingen: zoet en umami in het eten maken een wijn droger, bitterder en zuurder en minder fruitig; zout en zuur in het eten maken hem zachter, ronder en fruitiger; een zuur gerecht vraagt minstens zoveel zuur in de wijn; bij een zoet gerecht moet de wijn minstens zo zoet zijn; pittigheid versterkt alcohol, tannine en bitterheid, terwijl restzoet en lage alcohol de hitte temperen; vet en eiwit verzachten tannine; zuur en mousse frissen vet, room en frituur op; sommige rode wijnen geven bij vis en schaaldieren een metaalachtige, visachtige nasmaak.
+- Strategieën: gelijk gewicht en intensiteit, aanvullen (gedeelde aroma's als brug, zoals paddenstoel bij rijpe Pinot Noir), contrast (zuur tegen vet, zoet tegen zout), streek bij streek.
+Noem in je uitleg het principe waarom een combinatie werkt.`;
+const VERR_REGEL=`- "verrassing": precies één verrassende of experimentele combinatie die niet voor de hand ligt maar wel klopt: een andere kleur, stijl of streek dan de gangbare keuze (bijvoorbeeld mousserend, sherry, oranje wijn, een zoete of licht gekoelde rode wijn, een minder bekende druif of streek). Het moet werken op grond van de principes hierboven, niet alleen vreemd zijn; kies nooit iets waarvan je weet dat het botst. Geen herhaling van wat je al aanraadt.`;
 async function ask(q,door=false){
  if(!sample){rSomm();return}S.somm?.ctl?.abort();
  const prev=door&&S.somm&&S.somm.dag===avondDag()?S.somm.turns.filter(t=>t.res):[];
  const s={q,dag:avondDag(),turns:prev.slice(),busy:true,ctl:new AbortController()};S.somm=s;rSomm();
  requestAnimationFrame(()=>{const l=$$('#somm-out .turn');l[l.length-1]?.scrollIntoView({block:'start',behavior:'smooth'})});
  const av=S.wines.filter(w=>stock(w)>0);
- const rows=av.slice(0,250).map(w=>{const p=w.paspoort||{};const st=pp(w,'structuur')||{};return[w.id,w.producent,title(w),jg(w),KL[w.kleur]||'',[w.appellatie||w.regio,w.land].filter(Boolean).join(', '),(pp(w,'druiven')||[]).map(d=>d.naam).join('/'),(()=>{const v=venster(w);return RAD[radar(w)]+(v?` (drinkvenster ${v.van}–${v.tot}${v.piekVan?`, piek ${v.piekVan}–${v.piekTot}`:''})`:'')})(),stock(w)+' fl',reserved(w)?`${reserved(w)} gereserveerd${w.gereserveerd?.reden?' voor '+w.gereserveerd.reden:''}`:'',pp(w,'karakter')||'',st.body?`body ${st.body}, zuur ${st.zuur??'-'}, tannine ${st.tannine??'-'}, zoet ${st.zoet??'-'}, hout ${st.hout??'-'}`:''].join(' | ')}).join('\n');
+ const rows=av.slice(0,250).map(w=>{const p=w.paspoort||{};const st=pp(w,'structuur')||{};return[w.id,w.producent,title(w),jg(w),KL[w.kleur]||'',[w.appellatie||w.regio,w.land].filter(Boolean).join(', '),(pp(w,'druiven')||[]).map(d=>d.naam).join('/'),(()=>{const v=venster(w);return RAD[radar(w)]+(v?` (drinkvenster ${v.van}–${v.tot}${v.piekVan?`, piek ${v.piekVan}–${v.piekTot}`:''})`:'')})(),stock(w)+' fl',reserved(w)?`${reserved(w)} gereserveerd${w.gereserveerd?.reden?' voor '+w.gereserveerd.reden:''}`:'',pp(w,'karakter')||'',[w.paspoort?.stijl,(pp(w,'aromas')||[]).slice(0,5).join(', ')].filter(Boolean).join('; '),st.body?`body ${st.body}, zuur ${st.zuur??'-'}, tannine ${st.tannine??'-'}, zoet ${st.zoet??'-'}, alcohol ${st.alcohol??'-'}, hout ${st.hout??'-'}`:''].join(' | ')}).join('\n');
  const tl=t=>`${tName(t)}${t.extern?' [buiten de deur'+(t.waar?', '+t.waar:'')+']':''}: ${t.cijfer??'-'}/10${t.gerecht?' bij '+t.gerecht:''}${t.notitie?' — '+t.notitie.slice(0,140):''}`;
  const scd=S.tastings.filter(t=>t.cijfer);
  const smaak=scd.filter(t=>t.cijfer>=7).sort((a,b)=>b.cijfer-a.cijfer||(b.datum||'').localeCompare(a.datum||'')).slice(0,14).map(tl).join('\n');
  const minder=scd.filter(t=>t.cijfer<=5).sort((a,b)=>a.cijfer-b.cijfer).slice(0,6).map(tl).join('\n');
  const vandaag=S.wines.filter(w=>(w.gebeurtenissen||[]).some(geopendNu)).map(w=>`${title(w)} ${jg(w)} (${KL[w.kleur]||''})`).join(', ');
- const hist=prev.slice(-5).map(t=>{const r=t.res;return`Jurgen: ${t.q}\nJij: ${r.uitleg||''}${r.kaart?.length?` Van de kaart gekozen: ${r.kaart.map(k=>k.naam).join(', ')}.`:''}${r.keuzes.length?` Gekozen uit de kelder: ${r.keuzes.map(k=>wName(k.id)).filter(Boolean).join(', ')}.`:''}${r.kopen.length?` Beste match om te zoeken: ${r.kopen.map(b=>b.stijl).join(', ')}.`:''}`}).join('\n\n');
+ const hist=prev.slice(-5).map(t=>{const r=t.res;return`Jurgen: ${t.q}\nJij: ${r.uitleg||''}${r.kaart?.length?` Van de kaart gekozen: ${r.kaart.map(k=>k.naam).join(', ')}.`:''}${r.keuzes.length?` Gekozen uit de kelder: ${r.keuzes.map(k=>wName(k.id)).filter(Boolean).join(', ')}.`:''}${r.kopen.length?` Beste match om te zoeken: ${r.kopen.map(b=>b.stijl).join(', ')}.`:''}${r.verrassing?` Verrassende optie: ${r.verrassing.id?wName(r.verrassing.id):r.verrassing.stijl}.`:''}`}).join('\n\n');
  const sh=shops().map(x=>x.naam).join(', ');
  const kaart=S.kaart?.fotos?.length?S.kaart.fotos.slice(0,4):null;
  const prompt=kaart?`Je bent de Keldermeester van KURK.: de persoonlijke sommelier van Jurgen. Hij zit in een restaurant${S.kaart.waar?` (${S.kaart.waar.slice(0,120)})`:''} en heeft de wijnkaart gefotografeerd. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt.
@@ -1007,16 +1056,18 @@ Het is ${fmtD(today())}, ${dagdeel()}, ${seizoen()}.
 ${hist?`Eerder in dit gesprek:\n${hist}\n\nNu zegt Jurgen: `:'Wat hij eet of zoekt: '}"""${q.slice(0,800)}"""
 Regels:
 - Kies UITSLUITEND wijnen die leesbaar op de foto's van de wijnkaart staan. Neem naam en prijs over zoals ze op de kaart staan; verzin niets en vul niets aan. Is de kaart (deels) onleesbaar, zeg dat in "uitleg"; is er niets leesbaar, laat "kaart" leeg.
-- "kaart": 1 tot 3 keuzes, elk met "rol": "beste" (de beste match met het eten), "veilig" (een zekere, toegankelijke keuze) of "avontuurlijk" (iets bijzonders om te ontdekken); gebruik elke rol hooguit één keer. Per keuze: "naam" en "prijs" zoals op de kaart (prijs null als die er niet staat), "perGlas" true als het een glaswijn is, false voor een fles, null als onduidelijk, "waarom" in 1 tot 2 concrete zinnen, en "smaak": een verwijzing naar een eerdere ervaring van Jurgen hieronder als die echt aansluit, anders null.
+${PAIR_KADER}
+- "kaart": 1 tot 3 keuzes, elk met "rol": "beste" (de beste match met het eten, altijd), "veilig" (een zekere, toegankelijke keuze) of "verrassend" (een combinatie die niet voor de hand ligt maar wel klopt: een andere kleur, stijl of streek dan de gangbare keuze, gestoeld op de principes hierboven; geef die als de kaart het toelaat); gebruik elke rol hooguit één keer. Per keuze: "naam" en "prijs" zoals op de kaart (prijs null als die er niet staat), "perGlas" true als het een glaswijn is, false voor een fles, null als onduidelijk, "waarom" in 1 tot 2 concrete zinnen, "principe" in 2 tot 5 woorden (bijvoorbeeld "Zuur tegen vet"), en "smaak": een verwijzing naar een eerdere ervaring van Jurgen hieronder als die echt aansluit, anders null.
 - Let op prijs-kwaliteit binnen deze kaart, op wat er al gedronken is en op het moment (lunch, diner, seizoen). Wil hij een fles voor meerdere gangen, zeg dat.
 - "uitleg": 2 tot 4 zinnen over wat het eten van een wijn vraagt en waarom; bij een vervolgvraag beantwoord je die hier direct.
 - "weetjes": 1 of 2 korte, vaststaande dingen om van te leren over de gekozen wijnen, druiven of streken ("soort": "weetje", "handig" of "brug"). Liever geen dan een twijfelachtige.
 - Zekerheid boven alles: zet elk punt waar je niet zeker van bent (ook twijfel over wat je op de foto leest) kort in "onzeker".
-${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","kaart":[{"rol":"beste","naam":"","prijs":null,"perGlas":null,"waarom":"","smaak":null}],"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`
+${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","kaart":[{"rol":"beste","naam":"","prijs":null,"perGlas":null,"waarom":"","principe":"","smaak":null}],"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`
  :`Je bent de Keldermeester van KURK.: een persoonlijke sommelier die de kelder van Jurgen kent en hem door de avond begeleidt. Spreek hem aan met je, warm en precies, zonder snobisme. Jurgen wil vooral zeker weten dat klopt wat je zegt, en wil er iets van leren.
 Het is ${fmtD(today())}, ${dagdeel()}, ${seizoen()}.${vandaag?`\nVanavond al geopend uit de kelder: ${vandaag}.`:`\nEr is vanavond nog niets geopend. Ga niet uit van eerdere avonden.`}
 ${hist?`Eerder in dit gesprek:\n${hist}\n\nNu zegt Jurgen: `:'Vraag of gelegenheid: '}"""${q.slice(0,800)}"""
 Regels:
+${PAIR_KADER}
 - Zekerheid boven alles. Beweer niets wat je niet zeker weet. Over flessen uit de kelder baseer je je op de gegevens in de lijst. Zet elk punt in je advies waar je niet zeker van bent kort in "onzeker"; laat "onzeker" leeg als alles vaststaat.
 - Dit kan een doorlopend gesprek tijdens een avond zijn. Houd rekening met wat al gegeten en gedronken is: bouw logisch op (licht naar vol, jong naar rijp, droog naar zoet), let op seizoen, weer en temperatuur, en zeg het als een volgende wijn zou botsen met de vorige.
 - "uitleg": 2 tot 4 zinnen over wat dit gerecht of moment van een wijn vraagt en waarom (vet, eiwit, zout, zuur, bereiding, saus, kruiden, intensiteit, wat er al gedronken is). Bij een vervolgvraag beantwoord je die hier direct.
@@ -1025,17 +1076,18 @@ Regels:
 - "keuzes": 0 tot 3 flessen UITSLUITEND uit de kelderlijst hieronder, met exact hun id, elk met "geschiktheid": "uitstekend", "goed" of "redelijk". Kies liever niets dan een fles die matig past. Sla gereserveerde flessen over, tenzij de vraag over die gelegenheid gaat. Geef bij gelijke geschiktheid voorrang aan "Binnenkort openen" of "Waarschijnlijk optimaal". Motiveer per fles in hooguit twee zinnen en geef een kort serveeradvies.
 - "kopen": geef altijd 1 beste match, de wijnstijl die er objectief het best bij past, ook als de kelder iets goeds heeft; past er in de kelder niets "uitstekend" of "goed", geef er 2 of 3. Per stijl: wijntype en herkomst (bijv. "Malbec uit Mendoza"), waarom in één zin, 1 tot 3 voorbeelden van bestaande producenten of wijnen waarvan je zeker bent dat ze in die stijl passen, een prijsindicatie per fles en een zoekterm van 2 tot 4 woorden voor een webwinkel. Kies stijlen die jong al goed te drinken zijn als het om vanavond of binnenkort gaat, en zeg het als een wijn eigenlijk rijping nodig heeft. Beweer niets over actuele voorraad of prijzen.${sh?`\n- Jurgen zoekt bij voorkeur bij: ${sh}. Stem je voorbeelden af op wat zulke winkels doorgaans voeren.`:''}
 - "weetjes": 1 of 2 korte dingen om van te leren die direct met deze combinatie of de genoemde wijnen te maken hebben, met "soort": "weetje", "handig" of "brug" (een bruggetje naar verwante wijnen). Alleen vaststaande kennis, elk op zichzelf te begrijpen. Liever geen dan een twijfelachtige.
-- Bij een vervolgvraag die niet om nieuwe flessen vraagt, mogen "keuzes" en "kopen" leeg blijven.
-Kelderlijst (id | producent | wijn | jaargang | kleur | herkomst | druiven | drinkradar | voorraad | reservering | karakter | structuur):
+${VERR_REGEL} Ligt er in de kelderlijst een fles die verrassend goed past, zet dan zijn id bij "id"; anders "id": null met "stijl" (wijntype en herkomst), 1 of 2 "voorbeelden" van bestaande wijnen of producenten waarvan je zeker bent dat ze in die stijl passen, een "prijs"-indicatie en een "zoekterm" van 2 tot 4 woorden. Verder "waarom" in 1 tot 2 zinnen, "principe" in 2 tot 5 woorden (bijvoorbeeld "Zout tegen zoet") en "risico": in één zin waar het kan schuren of waar je op let, of null.
+- Bij een vervolgvraag die niet om nieuwe flessen vraagt, mogen "keuzes" en "kopen" leeg blijven en is "verrassing" null.
+Kelderlijst (id | producent | wijn | jaargang | kleur | herkomst | druiven | drinkradar | voorraad | reservering | karakter | stijl en aroma's | structuur):
 ${rows||'(leeg: er liggen nog geen flessen in de kelder)'}
-${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","keuzes":[{"id":"","geschiktheid":"goed","waarom":"","serveren":"16 °C, 30 min karaf"}],"kopen":[{"stijl":"","waarom":"","voorbeelden":[""],"prijs":"€ 12–18","zoekterm":""}],"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`;
+${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder vond:\n${minder}\n`:''}Antwoord met alleen JSON: {"uitleg":"","keuzes":[{"id":"","geschiktheid":"goed","waarom":"","serveren":"16 °C, 30 min karaf"}],"kopen":[{"stijl":"","waarom":"","voorbeelden":[""],"prijs":"€ 12–18","zoekterm":""}],"verrassing":{"id":null,"stijl":"","waarom":"","principe":"","risico":null,"voorbeelden":[""],"prijs":"€ 15–25","zoekterm":""},"weetjes":[{"soort":"weetje","tekst":""}],"onzeker":[],"tip":null}`;
  if(kaart)s.kaartMode=true;
  let res;
  try{const r=await sample.json(prompt,kaart?{images:kaart,signal:s.ctl.signal,cache:false}:{signal:s.ctl.signal,cache:false});if(S.somm!==s)return;const ids=new Set(av.map(w=>w.id)),seen=new Set();
   const keuzes=(Array.isArray(r?.keuzes)?r.keuzes:[]).filter(k=>k&&ids.has(k.id)&&!seen.has(k.id)&&seen.add(k.id)).slice(0,3).map(k=>({id:k.id,geschiktheid:FIT[k.geschiktheid]?k.geschiktheid:null,waarom:str(k.waarom,500)||'',serveren:str(k.serveren,120)}));
   const kopen=(Array.isArray(r?.kopen)?r.kopen:[]).filter(b=>b&&str(b.stijl,80)).slice(0,3).map(b=>({stijl:str(b.stijl,80),waarom:str(b.waarom,300),voorbeelden:(Array.isArray(b.voorbeelden)?b.voorbeelden:[]).map(v=>str(v,80)).filter(Boolean).slice(0,3).map(naam=>({naam,check:null})),prijs:str(b.prijs,40),zoekterm:str(b.zoekterm,60)||str(b.stijl,60)}));
-  res={uitleg:str(r?.uitleg,900)||str(r?.inleiding,400),keuzes,kopen,weetjes:cleanFacts(r?.weetjes,3),onzeker:(Array.isArray(r?.onzeker)?r.onzeker:[]).map(x=>str(x,300)).filter(Boolean).slice(0,4),tip:str(r?.tip,300)||str(r?.alternatief,300),checking:true,kaart:[]};
-  if(kaart){const rs=new Set();res.keuzes=[];res.kopen=[];res.kaart=(Array.isArray(r?.kaart)?r.kaart:[]).filter(k=>k&&str(k.naam)&&!rs.has(k.rol)&&(rs.add(k.rol),true)).slice(0,3).map(k=>({rol:['beste','veilig','avontuurlijk'].includes(k.rol)?k.rol:null,naam:str(k.naam,160),prijs:str(k.prijs,40),perGlas:typeof k.perGlas==='boolean'?k.perGlas:null,waarom:str(k.waarom,400)||'',smaak:str(k.smaak,300)}))}
+  res={uitleg:str(r?.uitleg,900)||str(r?.inleiding,400),keuzes,kopen,weetjes:cleanFacts(r?.weetjes,3),onzeker:(Array.isArray(r?.onzeker)?r.onzeker:[]).map(x=>str(x,300)).filter(Boolean).slice(0,4),tip:str(r?.tip,300)||str(r?.alternatief,300),checking:true,kaart:[],verrassing:cleanVerr(r?.verrassing,ids,keuzes,kopen)};
+  if(kaart){const rs=new Set();res.keuzes=[];res.kopen=[];res.verrassing=null;res.kaart=(Array.isArray(r?.kaart)?r.kaart:[]).map(k=>k&&k.rol==='avontuurlijk'?{...k,rol:'verrassend'}:k).filter(k=>k&&str(k.naam)&&!rs.has(k.rol)&&(rs.add(k.rol),true)).slice(0,3).map(k=>({rol:['beste','veilig','verrassend'].includes(k.rol)?k.rol:null,naam:str(k.naam,160),prijs:str(k.prijs,40),perGlas:typeof k.perGlas==='boolean'?k.perGlas:null,waarom:str(k.waarom,400)||'',principe:str(k.principe,60),smaak:str(k.smaak,300),check:k.rol==='verrassend'?null:undefined}))}
   kopen.forEach(b=>b.checking=b.voorbeelden.length>0);
   s.turns.push({q,res});s.busy=false;rSomm();
  }catch(e){if(S.somm!==s)return;s.turns.push({q,err:e?.code==='cancelled'?'Gestopt.':errCopy(e)});s.busy=false;rSomm();return}
@@ -1043,11 +1095,17 @@ ${smaak?`Wat Jurgen eerder lekker vond:\n${smaak}\n`:''}${minder?`Wat hij minder
  // tweede, aparte controle van weetjes en voorbeelden
  const claims=[...res.weetjes.map(f=>f.tekst)];const vmap=[];
  res.kopen.forEach((b,bi)=>b.voorbeelden.forEach((v,vi)=>{claims.push(`"${v.naam}" is een bestaande wijn of producent die past bij de stijl "${b.stijl}".`);vmap.push([bi,vi])}));
+ const vr=res.verrassing,xmap=[];
+ if(vr){claims.push(`Bij "${q.slice(0,200)}" werkt ${vr.id?wName(vr.id):vr.stijl} als verrassende combinatie, omdat: ${vr.waarom}`);xmap.push(['v']);vr.voorbeelden.forEach((v,vi)=>{claims.push(`"${v.naam}" is een bestaande wijn of producent die past bij de stijl "${vr.stijl}".`);xmap.push(['vb',vi])})}
+ res.kaart.forEach((k,ki)=>{if(k.rol==='verrassend'){claims.push(`Bij "${q.slice(0,200)}" werkt "${k.naam}" als verrassende combinatie, omdat: ${k.waarom}`);xmap.push(['k',ki])}});
  let oo=null;try{oo=await checkClaims(claims,`Sommelieradvies voor: ${q.slice(0,200)}`,s.ctl.signal)}catch{}
  const nW=res.weetjes.length;
  res.weetjes=res.weetjes.map((f,i)=>({...f,check:oo?oo[i]:'onbekend'})).filter(f=>f.check!=='fout');
  vmap.forEach(([bi,vi],j)=>{res.kopen[bi].voorbeelden[vi].check=oo?oo[nW+j]:'onbekend'});
  res.kopen.forEach(b=>{b.voorbeelden=b.voorbeelden.filter(v=>v.check!=='fout');b.checking=false});
+ const base=nW+vmap.length;xmap.forEach(([t,x],j)=>{const o=oo?oo[base+j]:'onbekend';if(t==='v'&&res.verrassing)res.verrassing.check=o;else if(t==='vb'&&res.verrassing)res.verrassing.voorbeelden[x].check=o;else if(t==='k')res.kaart[x].check=o});
+ if(res.verrassing){if(res.verrassing.check==='fout')res.verrassing=null;else res.verrassing.voorbeelden=res.verrassing.voorbeelden.filter(v=>v.check!=='fout')}
+ res.kaart=res.kaart.filter(k=>k.check!=='fout');
  res.checking=false;if(S.somm===s){rSomm();if(!s.busy)saveAvond(s)}
 }
 
