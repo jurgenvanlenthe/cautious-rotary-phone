@@ -44,7 +44,7 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
  const v1=await voorraad('w1');await pg.goto('http://localhost:8765/index.html#wijn-w1');await pg.waitForTimeout(400);await pg.click('[data-act=open]');await pg.click('#f-open button.btn');await pg.waitForSelector('#p-undo');
  ok('geopend: voorraad −1',await voorraad('w1')===v1-1);await pg.click('#p-undo');await pg.waitForTimeout(300);ok('teruggezet: voorraad weer '+v1,await voorraad('w1')===v1);
  // bronnenonderzoek
- await pg.goto('http://localhost:8765/index.html#wijn-w1');await pg.waitForTimeout(400);await pg.click('[data-seg=essentie]');const es=await pg.textContent('#v-wijn dl');ok('druiven uit bron (70%)',es.includes('70%')&&es.includes('Met bron'));ok('bronnenregel in essentie',es.includes('2 bronnen'));
+ await pg.goto('http://localhost:8765/index.html#wijn-w1');await pg.waitForTimeout(400);await pg.click('[data-seg=essentie]');const es=await pg.textContent('#v-wijn dl');ok('druiven uit bron (70%)',es.includes('70%')&&es.includes('Met bron'));ok('bronnenregel in essentie',es.includes('2 bronnen')&&es.includes('gecontroleerd'));
  await pg.click('[data-seg=verdieping]');const vd=await pg.textContent('#v-wijn');ok('Uit de bronnen zichtbaar',vd.includes('Uit de bronnen')&&vd.includes('Tondonia aan de Ebro'));ok('vinificatie uit bron',vd.includes('Zes jaar op Amerikaans eiken'));ok('ref-link naar bron',await pg.locator('#v-wijn a.ref[href="https://www.lopezdeheredia.com/"]').count()>0);ok('afwijkend + niet gevonden',vd.includes('Wijkt af')&&vd.includes('Exacte alcohol'));
  // gegevens aanpassen: druiven + land
  const doc=async id=>pg.evaluate(id=>JSON.parse(sessionStorage.getItem('mockdb')).wijnen.find(x=>x[0]===id)?.[1],id);

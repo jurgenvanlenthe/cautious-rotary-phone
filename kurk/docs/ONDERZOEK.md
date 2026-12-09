@@ -1,6 +1,6 @@
 # Bronnenonderzoek: werkwijze voor de nachtelijke ronde
 
-KURK. zelf kan niet op internet. Daarom onderzoekt Claude elke nacht buiten de app een paar wijnen
+KURK. zelf kan niet op internet. Daarom onderzoekt Claude elke nacht buiten de app wijnen
 met de zoekmachine (WebSearch) en schrijft de gevonden feiten, met bron, in de database van het
 artifact (`db_write` op slug `6290fa44-6a38-401f-a09c-fdc1bd03fd05`).
 
@@ -8,16 +8,31 @@ Directe paginabezoeken (WebFetch) worden in deze omgeving door het netwerk geblo
 de zoekmachine; de URL's die die teruggeeft zijn de bronnen. Gebruik nooit een URL die niet in een
 zoekresultaat stond.
 
-## Welke wijnen
+## Welke wijnen (afspraak met Jurgen, 9 december 2026)
 
-Maximaal **3 wijnen per nacht**, in deze volgorde:
+- **Nieuwe wijnen de eerste nacht**: elke wijn zonder `onderzoek.datum` wordt dezelfde nacht onderzocht,
+  hoeveel het er ook zijn.
+- **Gemarkeerde wijnen** (`bronnenVerzoek: true`) ook altijd dezelfde nacht.
+- **Elke wijn eens per twee weken opnieuw**: is `onderzoek.datum` 14 dagen of ouder, dan is hij aan de
+  beurt voor een herziening. Om de nachten gelijkmatig te houden: hooguit **3 herzieningen per nacht**,
+  oudste `onderzoek.datum` eerst, wijnen met voorraad vóór wijnen met voorraad 0. Wat blijft liggen,
+  komt de volgende nacht.
 
-1. `bronnenVerzoek: true` (gemarkeerd door Jurgen; ook als ze al eerder onderzocht zijn);
-2. wijnen zonder `onderzoek.datum`, met voorraad > 0, nieuwste (`aangemaakt`) eerst;
-3. wijnen zonder `onderzoek.datum` met voorraad 0;
-4. niets anders. Een wijn die al onderzocht is, gaat pas opnieuw als hij gemarkeerd is.
-
+Volgorde binnen een nacht: gemarkeerd → nieuw (nieuwste `aangemaakt` eerst) → herzieningen.
 Staat er niets op de lijst, doe dan niets en schrijf niets.
+
+## Herziening (wijn die al onderzocht is)
+
+Zoek opnieuw, gericht op wat nog ontbreekt (`nietGevonden`), op een fiche van precies deze jaargang,
+nieuwe oordelen van critici en wat er sinds de vorige keer veranderd is. Schrijf daarna:
+
+- bestaande `bronnen` blijven op hun plaats (de nummers in feiten verwijzen ernaar); nieuwe bronnen
+  komen achteraan;
+- bestaande feiten blijven staan, tenzij een betere bron ze tegenspreekt: dan gaat het verschil naar
+  `afwijkend` en past de tekst zich aan;
+- nieuwe feiten erbij; wat nu wel gevonden is, gaat uit `nietGevonden`;
+- `onderzoek.datum` wordt de datum van vandaag, ook als er niets nieuws is (dan blijft de rest gelijk).
+  Zet bij iets nieuws in `onderzoek.nieuw` één korte zin over wat erbij kwam, anders `null`.
 
 ## Wat zoeken
 
@@ -53,6 +68,7 @@ bronnen: [ { url, titel, type: 'producent'|'herkomstorganisatie'|'pers'|'criticu
 onderzoek: {
   datum: 'YYYY-MM-DD', methode: 'zoekmachine',
   samenvatting: 'twee zinnen: wat de bronnen bevestigen of toevoegen',
+  nieuw: 'bij een herziening: één zin over wat erbij kwam, anders null',
   velden: { druiven: { waarde: [{naam, pct}], bron: [1] }, drinkvenster: { waarde: {van,piekVan,piekTot,tot}, bron: [n] } },
   verdieping: { huis|wijngaard|terroir|klimaat|vinificatie|jaargang|bijzonder: { tekst, bron: [n] } },
   feiten: [ { soort: 'feit'|'oordeel'|'weetje', tekst, bron: [n] } ],
@@ -70,5 +86,5 @@ lezen en opnieuw schrijven. Herlees na het schrijven en controleer dat elk bronn
 
 ## Afsluiten
 
-Meld in één korte alinea welke wijnen zijn onderzocht en wat er opviel (of dat er niets te doen
+Meld kort welke wijnen nieuw zijn onderzocht, welke herzien en wat er opviel (of dat er niets te doen
 was). Geen commits nodig: het onderzoek staat in de database, niet in de repository.
