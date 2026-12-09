@@ -61,6 +61,22 @@ technical sheet", daarna gericht op wat ontbreekt.
 - Niet gevonden is niet gevonden: zet het in `nietGevonden`.
 - Schrijf in het Nederlands, je-vorm, kort en precies.
 
+## Drinkvenster: elke fles heeft er een (afspraak 9 december 2026)
+
+Jurgen wil bij elke fles een drinkradar. Volgorde in de app: `correcties` → `onderzoek.velden.drinkvenster`
+(venster van een criticus of producent, met bron) → `vensterSchatting` → `paspoort.drinkvenster`.
+
+- Vind je een drinkvenster van een criticus of de producent voor **precies deze jaargang**: zet het in
+  `onderzoek.velden.drinkvenster` met bron.
+- Zo niet, en heeft de wijn nog geen `vensterSchatting`, of is het paspoortvenster een inschatting met
+  zekerheid `laag`: schrijf een **onderbouwde inschatting** in `vensterSchatting`:
+  `{ waarde: {van, piekVan, piekTot, tot}, onderbouwing: '1–2 zinnen', zekerheid: 'laag'|'middel'|'hoog', bron: [n], datum, door: 'onderzoek' }`.
+  Baseer je op wat de bronnen zeggen (opvoeding, alcohol, zuur, restsuiker, bewaaradvies van een handel,
+  vensters van andere jaargangen) en op hoe dit type wijn doorgaans rijpt. Liever voorzichtig dan te lang.
+  Zonder jaargang: reken vanaf de aankoopdatum. De `bron`-nummers wijzen naar `bronnen`; de redenering
+  zelf is een inschatting en staat in de app ook zo gelabeld.
+- Bij een herziening: pas `vensterSchatting` alleen aan als er nieuw bewijs is.
+
 ## Formaat (in het wijndocument)
 
 ```js

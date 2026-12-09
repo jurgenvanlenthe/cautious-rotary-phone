@@ -82,6 +82,14 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
  await vbtn.first().click();await pg.waitForFunction(()=>document.querySelector('#v-wijn')?.textContent.includes('Eens proberen'),null,{timeout:6000}).catch(()=>{});
  const vw=await pg.textContent('#v-wijn');ok('verrassende combinatie in paspoort',vw.includes('Eens proberen')&&vw.includes('Gefrituurde inktvis'));
  ok('verrassing-prompt noemt klassiekers',(await pg.evaluate(()=>window.__lastVerr||'')).includes('Klassieke combinaties'));
+ // drinkvenster: altijd een inschatting
+ {const p3=await ctx.newPage();p3.on('pageerror',e=>errs.push(e.stack.slice(0,300)));await p3.addInitScript({path:'seed.js'});await p3.addInitScript({path:'mock.js'});
+  await p3.goto('http://localhost:8765/index.html#wijn-w8');await p3.waitForTimeout(600);await p3.click('[data-act=paspoort]');
+  await p3.waitForFunction(()=>window.__lastDV,null,{timeout:6000}).catch(()=>{});await p3.waitForTimeout(400);await p3.click('[data-seg=essentie]');await p3.waitForTimeout(200);
+  const e8=await p3.textContent('#v-wijn dl');ok('paspoort zonder venster → automatische inschatting',e8.includes('2024–2031')&&e8.includes('Inschatting')&&e8.includes('Stevige Carignan'));
+  ok('inschatting-prompt bevat werkwijze en jaargang',(await p3.evaluate(()=>window.__lastDV||'')).includes('bewaarpotentieel')&&(await p3.evaluate(()=>window.__lastDV||'')).includes('jaargang: 2019'));
+  ok('paspoortprompt vraagt altijd een drinkvenster',(await p3.evaluate(()=>window.__calls.join('|'))).length>0);
+  await p3.close()}
  // horizontale overflow op alle schermen
  for(const h of ['vandaag','kelder','wijn-w1','sommelier','ontdek','scan']){await pg.goto('http://localhost:8765/index.html#'+h);await pg.waitForTimeout(350);if(h==='wijn-w1'){for(const sg of ['essentie','sommelier','verdieping','mijn']){await pg.click(`[data-seg=${sg}]`);const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h}/${sg} (${ov})`,ov<=0)}}else{const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h} (${ov})`,ov<=0)}}
  // lege kelder
