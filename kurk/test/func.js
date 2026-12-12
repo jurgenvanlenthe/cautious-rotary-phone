@@ -56,9 +56,20 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
  let es3=await pg.textContent('#v-wijn dl');ok('essentie toont Gewürztraminer + Jouw correctie',es3.includes('Gewürztraminer')&&es3.includes('Jouw correctie'));
  // terug naar paspoort
  await pg.click('#v-wijn [data-act=cor]');await pg.waitForSelector('#dr-reset');await pg.click('#dr-reset');await pg.click('#f-cor button.btn');await pg.waitForTimeout(300);d3=await doc('w3');ok('terug naar paspoort: correctie weg',!d3.correcties?.druiven);
- // naam wijzigen → paspoort verouderd
- await pg.click('#v-wijn [data-act=cor]');await pg.waitForSelector('#f-cor');await pg.fill('#f-cor [name=jaargang]','2021');await pg.click('#f-cor button.btn');await pg.waitForTimeout(300);d3=await doc('w3');
- ok('jaargang gewijzigd → paspoort verouderd',d3.jaargang===2021&&d3.paspoortVerouderd===true);ok('melding opnieuw maken',(await pg.textContent('#v-wijn')).includes('Maak het opnieuw'));
+ // ongeldig drinkvenster wordt geweigerd
+ await pg.click('#v-wijn [data-act=cor]');await pg.waitForSelector('#f-cor');await pg.evaluate(()=>{document.querySelector('#f-cor details.meer').open=true});await pg.fill('#f-cor [name=van]','2030');await pg.fill('#f-cor [name=tot]','2026');await pg.click('#f-cor button.btn');await pg.waitForTimeout(250);d3=await doc('w3');
+ ok('drinkvenster tot vóór vanaf: geweigerd',!d3.correcties?.drinkvenster&&!!(await pg.$('#f-cor'))&&(await pg.textContent('body')).includes('Tot vóór Vanaf'));
+ await pg.fill('#f-cor [name=van]','27');await pg.fill('#f-cor [name=tot]','2031');await pg.click('#f-cor button.btn');await pg.waitForTimeout(250);d3=await doc('w3');ok('drinkvenster zonder jaartal: geweigerd',!d3.correcties?.drinkvenster&&!!(await pg.$('#f-cor')));
+ await pg.fill('#f-cor [name=van]','2027');await pg.click('#f-cor button.btn');await pg.waitForTimeout(300);d3=await doc('w3');ok('geldig drinkvenster opgeslagen',d3.correcties?.drinkvenster?.van===2027&&d3.correcties.drinkvenster.tot===2031);
+ await pg.click('#v-wijn [data-act=cor]');await pg.waitForSelector('#f-cor');await pg.fill('#f-cor [name=van]','');await pg.fill('#f-cor [name=tot]','');await pg.click('#f-cor button.btn');await pg.waitForTimeout(300);d3=await doc('w3');ok('drinkvenster leeg → correctie weg',!d3.correcties?.drinkvenster);
+ // jaargang wijzigen → oude onderzoekswaarden en inschatting weg, paspoort vanzelf opnieuw
+ await pg.evaluate(()=>{const db=JSON.parse(sessionStorage.getItem('mockdb'));const w=db.wijnen.find(x=>x[0]==='w3')[1];w.bronnen=[{url:'https://example.org/weinbach',titel:'Weinbach',type:'producent',geraadpleegd:'2026-12-01'}];w.onderzoek={datum:'2026-12-01',methode:'test',samenvatting:'Onderzoek voor de oude jaargang.',velden:{drinkvenster:{waarde:{van:2022,tot:2030},bron:[1]}},feiten:[],afwijkend:[],nietGevonden:[]};w.vensterSchatting={waarde:{van:2022,piekVan:2024,piekTot:2028,tot:2030},onderbouwing:'oud',zekerheid:'middel',bron:[],datum:'2026-12-01',door:'app'};sessionStorage.setItem('mockdb',JSON.stringify(db))});
+ await pg.reload();await pg.waitForTimeout(500);await pg.click('[data-seg=essentie]');
+ await pg.click('#v-wijn [data-act=cor]');await pg.waitForSelector('#f-cor');await pg.fill('#f-cor [name=jaargang]','2021');await pg.click('#f-cor button.btn');await pg.waitForTimeout(250);d3=await doc('w3');
+ ok('jaargang gewijzigd → oude onderzoekswaarden en inschatting weg',d3.jaargang===2021&&!d3.vensterSchatting&&Object.keys(d3.onderzoek.velden).length===0&&d3.bronnenVerzoek===true&&!!d3.idGewijzigd);
+ await pg.waitForFunction(()=>{const w=JSON.parse(sessionStorage.getItem('mockdb')).wijnen.find(x=>x[0]==='w3')[1];return w.paspoortVerouderd===false&&w.paspoortStatus==='klaar'},null,{timeout:8000});d3=await doc('w3');
+ ok('paspoort vanzelf opnieuw gemaakt',d3.paspoortVerouderd===false&&!(await pg.textContent('#v-wijn')).includes('Maak het opnieuw'));
+ await pg.click('[data-seg=verdieping]');ok('melding: onderzoek kan bij oude gegevens horen',(await pg.textContent('#v-wijn')).includes('kan nog bij de oude gegevens horen'));await pg.click('[data-seg=essentie]');
  // leeg druiven: wijn zonder paspoortdruiven toont Vul aan
  await pg.evaluate(()=>{const db=JSON.parse(sessionStorage.getItem('mockdb'));const w=db.wijnen.find(x=>x[0]==='w2')[1];w.land=null;w.regio=null;sessionStorage.setItem('mockdb',JSON.stringify(db))});
  await pg.goto('http://localhost:8765/index.html#wijn-w2');await pg.reload();await pg.waitForTimeout(500);await pg.click('[data-seg=essentie]');ok('ontbrekend land: Vul aan zichtbaar',(await pg.textContent('#v-wijn dl')).includes('Vul aan'));
@@ -90,6 +101,17 @@ const {chromium}=require('playwright');const fs=require('fs');fs.mkdirSync('l',{
   ok('inschatting-prompt bevat werkwijze en jaargang',(await p3.evaluate(()=>window.__lastDV||'')).includes('bewaarpotentieel')&&(await p3.evaluate(()=>window.__lastDV||'')).includes('jaargang: 2019'));
   ok('paspoortprompt vraagt altijd een drinkvenster',(await p3.evaluate(()=>window.__calls.join('|'))).length>0);
   await p3.close()}
+ // kelderlijst op de telefoon toont de jaargang; dubbele cuvée niet herhalen; geen emoji in de interface
+ await pg.goto('http://localhost:8765/index.html#kelder');await pg.waitForTimeout(350);
+ ok('kelderlijst toont jaargang op telefoon',await pg.evaluate(()=>{const y=document.querySelector('#kel-list a[href="#wijn-w1"] .ryr');return !!y&&getComputedStyle(y).display!=='none'&&y.textContent.trim()==='2012'}));
+ await pg.evaluate(()=>{const db=JSON.parse(sessionStorage.getItem('mockdb'));const w=db.wijnen.find(x=>x[0]==='w1')[1];w.naam='Viña Tondonia Reserva';sessionStorage.setItem('mockdb',JSON.stringify(db))});await pg.reload();await pg.waitForTimeout(500);
+ ok('cuvée die al in de naam staat niet dubbel',(await pg.textContent('#kel-list a[href="#wijn-w1"] b')).trim().replace(/\s+/g,' ')==='Viña Tondonia Reserva 2012');
+ await pg.goto('http://localhost:8765/index.html#wijn-w1');await pg.waitForTimeout(350);await pg.click('[data-act=meer]');await pg.click('[data-m=proef]');await pg.waitForSelector('#f-proef');
+ ok('geen emoji in de interface',await pg.evaluate(()=>!/\p{Extended_Pictographic}/u.test(document.body.innerText)&&!!document.querySelector('.mic svg')));await pg.click('.sheet-head .x');
+ // losse proefnotitie: velden voor 'Ergens anders' alleen in die stand
+ await pg.goto('http://localhost:8765/index.html#ontdek');await pg.waitForTimeout(350);await pg.click('#o-proef');await pg.waitForSelector('#f-proef');
+ ok('proefnotitie uit kelder: externe velden verborgen',await pg.evaluate(()=>getComputedStyle(document.querySelector('#p-ext')).display==='none'&&getComputedStyle(document.querySelector('#p-kel')).display!=='none'));
+ await pg.click('#f-proef [data-ext="1"]');ok('proefnotitie ergens anders: externe velden zichtbaar',await pg.evaluate(()=>getComputedStyle(document.querySelector('#p-ext')).display!=='none'&&getComputedStyle(document.querySelector('#p-kel')).display==='none'));await pg.click('.sheet-head .x');
  // horizontale overflow op alle schermen
  for(const h of ['vandaag','kelder','wijn-w1','sommelier','ontdek','scan']){await pg.goto('http://localhost:8765/index.html#'+h);await pg.waitForTimeout(350);if(h==='wijn-w1'){for(const sg of ['essentie','sommelier','verdieping','mijn']){await pg.click(`[data-seg=${sg}]`);const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h}/${sg} (${ov})`,ov<=0)}}else{const ov=await pg.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`geen zijwaarts scrollen ${h} (${ov})`,ov<=0)}}
  // lege kelder

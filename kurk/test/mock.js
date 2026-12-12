@@ -25,5 +25,6 @@ window.__calls=[];
   return {};};
  let n=0;const assets={upload:async b=>({id:'a'+(++n),url:'/_blob/a'+n})};
  const downloads={save:async()=>({status:'saved'})};
- window.claude={use:async name=>({db,sample,assets,downloads,dictation:null}[name]??null)};
+ const dictation={start:async()=>{},stop:async()=>{},onFinal:()=>()=>{},onState:()=>()=>{}};
+ window.claude={use:async name=>({db,sample,assets,downloads,dictation}[name]??null)};
 })();

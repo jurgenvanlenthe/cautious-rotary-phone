@@ -81,7 +81,7 @@ nav a.scan.on{border-top-color:transparent}
 /* vandaag */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px}
 .stat b{display:block;font:300 clamp(44px,13vw,60px)/1 var(--serif);font-variant-numeric:lining-nums}
-.stat span{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.stat span{display:block;hyphens:manual;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .ask{display:flex;gap:8px;margin-top:8px}
 .ask input{flex:1;min-height:48px;font-size:16px;border:0;border-bottom:1px solid var(--ink);background:transparent;padding:6px 2px}
 .strip{display:flex;height:10px;margin:10px 0 8px;background:var(--line)}
@@ -106,6 +106,7 @@ nav a.scan.on{border-top-color:transparent}
 .rprod{font-size:14px;color:var(--mute)}
 .rlab{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .rjg{font:400 17px var(--serif);font-variant-numeric:lining-nums}
+.ryr{display:none;font-weight:400;color:var(--mute);font-variant-numeric:lining-nums}
 .rn{font:300 26px/1 var(--serif);text-align:right;font-variant-numeric:lining-nums}.rn small{font:12px var(--sans);color:var(--mute);margin-left:2px}
 .rn.zero{color:var(--mute)}
 .tools{display:grid;gap:10px;margin:14px 0 6px}
@@ -234,6 +235,7 @@ details.more[open]>summary{margin-bottom:8px}
 /* sheet */
 .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
+[hidden]{display:none!important}
 .sheet-bg{position:absolute;inset:0;background:rgba(23,18,15,.42)}
 .sheet-card{position:relative;width:min(640px,100%);max-height:92svh;overflow:auto;background:var(--pap);border-top:2px solid var(--ink);padding:16px max(5vw,18px) calc(20px + env(safe-area-inset-bottom))}
 .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
@@ -252,7 +254,7 @@ label.btn2.plain{display:inline-flex;align-items:center;padding:0 14px;cursor:po
 .kthumbs{display:flex;gap:6px;margin:8px 0}.kthumbs img{width:54px;height:72px;object-fit:cover;border:1px solid var(--line)}
 .kcard{padding:14px 0;border-top:1px solid var(--line)}.kcard h3{font-size:21px;margin:2px 0 4px}
 .wish{padding:14px 0;border-top:1px solid var(--line)}.wish h3{font-size:20px;margin:0 0 4px}
-.mic{border:1px solid var(--line);width:46px;padding:0}.mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.mic{border:1px solid var(--line);width:46px;min-height:46px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--ink)}.mic.on{background:var(--warn);color:#fff;border-color:var(--warn)}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;font-size:15px;width:max-content;max-width:min(440px,calc(100vw - 32px));text-align:center;display:none}
 #toast.show{display:block}
 @media(min-width:900px){
@@ -262,7 +264,7 @@ label.btn2.plain{display:inline-flex;align-items:center;padding:0 14px;cursor:po
  .feat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
  .vmax{max-width:760px}
 }
-@media(max-width:420px){.row{grid-template-columns:44px minmax(0,1fr) auto 10px}.row .th{width:44px;height:58px}.row .rjg{display:none}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.row{grid-template-columns:44px minmax(0,1fr) auto 10px}.row .th{width:44px;height:58px}.row .rjg{display:none}.row .ryr{display:inline}.g3{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -331,18 +333,21 @@ label.btn2.plain{display:inline-flex;align-items:center;padding:0 14px;cursor:po
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NOW=new Date(),Y=NOW.getFullYear();
+let Y=new Date().getFullYear();
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 /* Een wijnavond loopt door tot 06:00: een fles die om half één wordt geopend, hoort bij de avond ervoor. */
 const avondDag=()=>{const d=new Date(Date.now()-6*36e5);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const AVOND_MS=10*36e5;
+/* Het bronnenonderzoek draait rond 03:40: een wijziging vóór 04:00 telt bij de dag ervoor, zodat het onderzoek van die nacht als nieuwer geldt. */
+const nachtDag=()=>{const d=new Date(Date.now()-4*36e5);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const plusDagen=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
 function geopendNu(e){if(e.type!=='geopend'||!e.ts)return false;return e.ts>=Math.max(S.avondReset||0,Date.now()-AVOND_MS)} /* oude gebeurtenissen zonder tijdstip tellen niet als 'vanavond' */
 const dagdeel=()=>{const h=new Date().getHours();return h<6?'nacht':h<12?'ochtend':h<18?'middag':'avond'};
 const MND=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?`${+m[3]} ${MND[+m[2]-1]} ${m[1]}`:''};
-const dayNo=Math.floor((Date.UTC(Y,NOW.getMonth(),NOW.getDate())-Date.UTC(Y,0,0))/864e5);
+const dagNr=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5)};
+let dayNo=dagNr();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const eur=n=>n==null||n===''||isNaN(n)?'':'€ '+Number(n).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=v=>{if(v==null||v==='')return null;const n=Number(String(v).replace(',','.'));return isFinite(n)?n:null};
@@ -361,7 +366,7 @@ const S={wines:[],tastings:[],loaded:false,view:'vandaag',cur:null,seg:'essentie
 const stock=w=>(w.gebeurtenissen||[]).reduce((a,e)=>a+(Number(e.delta)||0),0);
 const pp=(w,k)=>{const c=w.correcties||{};if(c[k]!=null&&c[k]!=='')return c[k];const o=w.onderzoek?.velden?.[k];if(o&&o.waarde!=null&&o.waarde!=='')return o.waarde;if(k==='drinkvenster'&&w.vensterSchatting?.waarde)return w.vensterSchatting.waarde;const p=w.paspoort||{};return p[k]??null};
 const refs=(w,a)=>(Array.isArray(a)?a:[]).filter(n=>w.bronnen?.[n-1]).map(n=>{const b=w.bronnen[n-1];return/^https:\/\//.test(b.url||'')?`<a class="ref" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.titel||b.url)}">${n}</a>`:`<span class="ref">${n}</span>`}).join('');
-const title=w=>[w.naam,w.cuvee].filter(Boolean).join(' ')||'Naamloze wijn';
+const title=w=>{const n=w.naam||'',c=w.cuvee||'';return(c&&norm(n).includes(norm(c))?n:[n,c].filter(Boolean).join(' '))||'Naamloze wijn'};
 const jg=w=>w.nv?'NV':(w.jaargang||'—');
 const herkomstLabel=w=>[w.appellatie||w.regio,w.land].filter(Boolean).join(' · ');
 function venster(w){const v=pp(w,'drinkvenster');if(!v)return null;const van=+v.van,tot=+v.tot;if(!van||!tot||tot<van)return null;const sp=tot-van;let pv=+v.piekVan||Math.round(van+sp*.25),pt=+v.piekTot||Math.round(tot-sp*.25);if(pv<van)pv=van;if(pt>tot)pt=tot;if(pt<pv)pt=pv;return{van,tot,piekVan:pv,piekTot:pt}}
@@ -394,6 +399,9 @@ async function shrink(file,max=1400){let bmp;try{bmp=await createImageBitmap(fil
 const VIEWS=['vandaag','kelder','scan','sommelier','ontdek'];
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('wijn-')){if(S.cur!==h.slice(5)){S.seg='essentie';S.img=0}S.view='wijn';S.cur=h.slice(5)}else S.view=VIEWS.includes(h)?h:'vandaag';render();scrollTo(0,0)}
 addEventListener('hashchange',route);
+/* De app blijft op een telefoon dagen open staan: bij terugkomst de datum verversen, anders loopt de drinkradar achter. */
+let dagStempel=today();
+document.addEventListener('visibilitychange',()=>{if(document.hidden||dagStempel===today())return;dagStempel=today();Y=new Date().getFullYear();dayNo=dagNr();onData()});
 function render(){$$('.view').forEach(s=>s.hidden=s.id!=='v-'+S.view);$$('#tabs a').forEach(a=>{const on=a.dataset.v===(S.view==='wijn'?'kelder':S.view);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});({vandaag:rVandaag,kelder:rKelder,scan:rScan,sommelier:rSomm,ontdek:rOntdek,wijn:rWijn})[S.view]()}
 function onData(){if(S.view!=='scan'&&S.view!=='sommelier')render();else if(S.view==='sommelier'&&S.somm&&!S.somm.busy)rSomm()}
 
@@ -403,7 +411,7 @@ function bars(w){const s=pp(w,'structuur');if(!s)return'';const rows=[['body','B
 function hk(w,k){if((w.correcties||{})[k]!=null)return'<span class="hk me">Jouw correctie</span>';const ov=w.onderzoek?.velden?.[k];if(ov&&ov.waarde!=null&&ov.waarde!=='')return`<span class="hk src" title="Gevonden in een bron op internet">Met bron</span>${refs(w,ov.bron)}`;const vs=k==='drinkvenster'&&w.vensterSchatting;if(vs?.waarde)return`<span class="hk est" title="Onderbouwde inschatting${vs.zekerheid?', zekerheid '+vs.zekerheid:''}">Inschatting</span>${refs(w,vs.bron||[])}`;const h=(w.paspoort?.herkomst||{})[k];if(!h)return'';const z=h.zekerheid;if(h.soort==='bron')return`<span class="hk src" title="Uit een gecontroleerde bron">Met bron</span>`;
  if(h.soort==='kennis')return z==='laag'?'<span class="hk est" title="Wijnkennis van Claude, met weinig zekerheid">Onzeker</span>':`<span class="hk kn" title="Wat Claude over déze wijn weet${z==='hoog'?', met grote zekerheid':''}">${z==='hoog'?'Zeker':'Vrij zeker'}</span>`;
  return`<span class="hk est" title="Afgeleid uit stijl, streek, druif en jaar">${z==='laag'?'Ruwe schatting':'Inschatting'}</span>`}
-function row(w){const n=stock(w),r=radar(w);return`<a class="row" href="#wijn-${esc(w.id)}">${foto(w,'th')}<span class="rmain"><span class="rlab">${esc(herkomstLabel(w))}</span><b>${esc(title(w))}</b><span class="rprod">${esc(w.producent||'')}</span></span><span class="rjg">${esc(jg(w))}</span><span class="rn${n?'':' zero'}">${n}<small>fl.</small></span><i class="dot c-${r}" title="${RAD[r]}"></i></a>`}
+function row(w){const n=stock(w),r=radar(w);return`<a class="row" href="#wijn-${esc(w.id)}">${foto(w,'th')}<span class="rmain"><span class="rlab">${esc(herkomstLabel(w))}</span><b>${esc(title(w))}<span class="ryr"> ${esc(jg(w))}</span></b><span class="rprod">${esc(w.producent||'')}</span></span><span class="rjg">${esc(jg(w))}</span><span class="rn${n?'':' zero'}">${n}<small>fl.</small></span><i class="dot c-${r}" title="${RAD[r]}"></i></a>`}
 const sure=z=>{const n=Math.round(Math.max(0,Math.min(1,z||0))*5);return`<span class="sure" aria-label="Zekerheid ${n} van 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`};
 
 /* ---------- Vandaag ---------- */
@@ -432,7 +440,7 @@ function rVandaag(){
  else h+=`<p class="mute small" style="margin-top:8px">${rs.length&&rs.every(x=>x.r==='onbekend')?'Nog geen drinkvensters bekend. Die komen met de paspoorten.':'Niets dringends: alles ligt rustig te rijpen.'}</p>`;
  const pool=inS.filter(w=>w.paspoort&&pp(w,'karakter'));
  if(pool.length){const w=pool.sort((a,b)=>a.id<b.id?-1:1)[dayNo%pool.length];h+=`<hr class="rule"><p class="lab">Bijzonder uit jouw collectie</p><a class="feat" href="#wijn-${esc(w.id)}">${foto(w,'ph')}<div><p class="lab" style="margin:0">${esc(herkomstLabel(w))}</p><h3>${esc(title(w))}</h3><p class="pp-jg" style="margin:0 0 8px;font-size:26px">${esc(jg(w))}</p><p class="lead">${esc(pp(w,'karakter'))}</p><span class="lnk" style="padding:0">Ontdek het verhaal achter deze wijn →</span></div></a>`}
- const old=S.tastings.filter(t=>t.datum&&t.datum<=new Date(Date.now()-30*864e5).toISOString().slice(0,10));
+ const old=S.tastings.filter(t=>t.datum&&t.datum<=plusDagen(today(),-30));
  if(old.length){const t=old.sort((a,b)=>a.id<b.id?-1:1)[dayNo%old.length];const w=S.wines.find(x=>x.id===t.wijnId);if(w)h+=`<hr class="rule"><p class="lab">Herinnering</p><p class="memory">Op ${esc(fmtD(t.datum))} opende je de ${esc(title(w))} ${esc(jg(w))}${t.gerecht?' bij '+esc(t.gerecht):''}. Je gaf hem een ${esc(t.cijfer)}.${t.notitie?` “${esc(t.notitie.slice(0,140))}${t.notitie.length>140?'…':''}”`:''}</p>`}
  el.innerHTML=h;bindToday();
 }
@@ -534,7 +542,7 @@ function seg(w,n,r){
 }
 const BSOORT={feit:'Feit',oordeel:'Oordeel',weetje:'Weetje'};
 function bronHtml(w){const o=w.onderzoek;if(!o?.datum)return'';const f=(o.feiten||[]).filter(x=>str(x?.tekst));
- let h=`<p class="lab" style="margin-top:18px">Uit de bronnen</p>${o.samenvatting?`<p style="font:400 17px/1.55 var(--serif);margin:0 0 10px">${esc(o.samenvatting)}</p>`:''}${str(o.nieuw)?`<div class="notice" style="margin-top:0">Nieuw bij de laatste controle: ${esc(o.nieuw)}</div>`:''}`;
+ let h=`${w.idGewijzigd&&o.datum<=w.idGewijzigd?'<div class="notice">Je hebt naam, producent of jaargang aangepast na dit onderzoek. Wat hieronder staat, kan nog bij de oude gegevens horen; komende nacht wordt de wijn opnieuw onderzocht.</div>':''}<p class="lab" style="margin-top:18px">Uit de bronnen</p>${o.samenvatting?`<p style="font:400 17px/1.55 var(--serif);margin:0 0 10px">${esc(o.samenvatting)}</p>`:''}${str(o.nieuw)?`<div class="notice" style="margin-top:0">Nieuw bij de laatste controle: ${esc(o.nieuw)}</div>`:''}`;
  if(f.length)h+=`<ul class="facts2">${f.map(x=>`<li><span class="k">${BSOORT[x.soort]||'Feit'} · Met bron ${refs(w,x.bron)}</span><p>${esc(x.tekst)}</p></li>`).join('')}</ul>`;
  const af=(o.afwijkend||[]).filter(x=>str(x?.tekst));if(af.length)h+=`<p class="lab" style="margin-top:14px">Wijkt af van het eerste paspoort</p><ul class="facts2">${af.map(x=>`<li class="unsure"><p>${esc(x.tekst)} ${refs(w,x.bron)}</p></li>`).join('')}</ul>`;
  const ng=(o.nietGevonden||[]).filter(x=>str(x));if(ng.length)h+=`<p class="lab" style="margin-top:14px">Niet in een bron gevonden</p><p class="mute small" style="margin:0">${ng.map(esc).join(' · ')}</p>`;
@@ -571,7 +579,7 @@ function bindStepper(b){$$('[data-step]',b).forEach(x=>x.addEventListener('click
 function aankoopUit(f){const n=Math.max(1,parseInt(f.aantal)||1);return{a:{id:uid(),datum:f.datum||today(),aantal:n,prijs:num(f.prijs),leverancier:str(f.leverancier,120)||'',locatie:str(f.locatie,120)||'',formaat:+f.formaat||750,verhaal:str(f.verhaal,1000)||''},e:{id:uid(),datum:f.datum||today(),type:'aankoop',delta:n,notitie:''}}}
 function erbijSheet(w){
  sheet(`${head('Flessen toevoegen')}<p class="mute" style="margin-top:-2px">${esc(title(w))} ${esc(jg(w))}</p><form class="form" id="f-erbij">${aankoopVelden(lastPurchase())}<button class="btn">Toevoegen aan kelder</button></form>`,b=>{bindStepper(b);
-  $('#f-erbij',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const{a,e:ev}=aankoopUit(f);const x=structuredClone(w);x.aankopen=[...(x.aankopen||[]),a];x.gebeurtenissen=[...(x.gebeurtenissen||[]),ev];if(str(f.bewarenVoor))x.bewarenVoor=str(f.bewarenVoor,200);try{await saveWine(x);closeSheet();toast(`${a.aantal} ${a.aantal===1?'fles':'flessen'} toegevoegd.`)}catch{toast('Opslaan lukte niet.')}})});
+  $('#f-erbij',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const{a,e:ev}=aankoopUit(f);const x=structuredClone(latest(w.id)||w);x.aankopen=[...(x.aankopen||[]),a];x.gebeurtenissen=[...(x.gebeurtenissen||[]),ev];if(str(f.bewarenVoor))x.bewarenVoor=str(f.bewarenVoor,200);try{await saveWine(x);closeSheet();toast(`${a.aantal} ${a.aantal===1?'fles':'flessen'} toegevoegd.`)}catch{toast('Opslaan lukte niet.')}})});
 }
 function meerSheet(w){
  sheet(`${head('Meer')}<ul class="pick" style="margin-top:6px">
@@ -586,8 +594,8 @@ function meerSheet(w){
    ({proef:()=>proefSheet(w.id),res:()=>resSheet(w),cor:()=>corSheet(w),voorraad:()=>voorraadSheet(w),pp:()=>{closeSheet();maakPaspoort(w.id)},bron:()=>bronSheet(w),del:()=>delSheet(w)})[m]()})});
 }
 function resSheet(w){sheet(`${head('Reserveren')}<form class="form" id="f-res"><label>Aantal flessen<input name="aantal" type="number" min="0" max="${stock(w)}" value="${reserved(w)||1}" inputmode="numeric"></label><label>Waarvoor<input name="reden" value="${esc(w.gereserveerd?.reden||'')}" placeholder="Bijv. kerstdiner"></label><div class="acts"><button class="btn grow">Opslaan</button>${reserved(w)?'<button type="button" class="btn2" id="unres">Reservering opheffen</button>':''}</div></form>`,b=>{
- $('#f-res',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));await patchWine(w.id,{gereserveerd:{aantal:Math.max(0,Math.min(stock(w),parseInt(f.aantal)||0)),reden:str(f.reden,120)||''}});closeSheet();toast('Reservering opgeslagen.')});
- $('#unres',b)?.addEventListener('click',async()=>{await patchWine(w.id,{gereserveerd:null});closeSheet();toast('Reservering opgeheven.')})})}
+ $('#f-res',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const w1=latest(w.id)||w;try{await patchWine(w.id,{gereserveerd:{aantal:Math.max(0,Math.min(stock(w1),parseInt(f.aantal)||0)),reden:str(f.reden,120)||''}});closeSheet();toast('Reservering opgeslagen.')}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}});
+ $('#unres',b)?.addEventListener('click',async()=>{try{await patchWine(w.id,{gereserveerd:null});closeSheet();toast('Reservering opgeheven.')}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}})})}
 const DRUIVEN=['Cabernet Sauvignon','Cabernet Franc','Merlot','Petit Verdot','Malbec','Carménère','Pinot Noir','Gamay','Syrah','Grenache','Mourvèdre','Carignan','Cinsault','Tempranillo','Tinta de Toro','Garnacha','Graciano','Mazuelo','Monastrell','Mencía','Nebbiolo','Sangiovese','Barbera','Dolcetto','Montepulciano','Aglianico','Nero d’Avola','Primitivo','Zinfandel','Corvina','Rondinella','Touriga Nacional','Pinotage','Blaufränkisch','Zweigelt','Chardonnay','Sauvignon Blanc','Sémillon','Chenin Blanc','Riesling','Grüner Veltliner','Pinot Gris','Pinot Blanc','Gewürztraminer','Muscat','Viognier','Marsanne','Roussanne','Vermentino','Colombard','Albariño','Verdejo','Godello','Garganega','Trebbiano','Fiano','Greco','Assyrtiko','Furmint','Melon de Bourgogne','Aligoté','Silvaner','Müller-Thurgau'];
 const druifRij=(d={})=>`<div class="druif"><input name="dn" list="dl-druif" value="${esc(d.naam||'')}" placeholder="Druif" aria-label="Druif" autocomplete="off"><input name="dp" inputmode="numeric" value="${esc(d.pct||'')}" placeholder="%" aria-label="Percentage"><button type="button" data-drdel aria-label="Verwijder druif">×</button></div>`;
 const baseDruiven=w=>w.onderzoek?.velden?.druiven?.waarde||w.paspoort?.druiven||[];
@@ -609,13 +617,15 @@ function corSheet(w0){const w=latest(w0.id)||w0;const v=venster(w)||{};const c=w
    const pc=[...rows.querySelectorAll('.druif')].map(r=>{const n=str(r.querySelector('[name=dn]').value,60);const q=parseInt(r.querySelector('[name=dp]').value);return n?{naam:n,pct:q>0&&q<=100?q:null}:null}).filter(Boolean).slice(0,10);
    if(pc.length&&druifSig(pc)!==druifSig(baseDruiven(x)))cc.druiven=pc;else delete cc.druiven;
    const k=str(f.karakter,200);if(k)cc.karakter=k;else delete cc.karakter;
-   const dv={van:num(f.van),tot:num(f.tot),piekVan:num(f.piekVan),piekTot:num(f.piekTot)};if(dv.van&&dv.tot)cc.drinkvenster=dv;else delete cc.drinkvenster;x.correcties=cc;
-   if(nieuw!==oud&&x.paspoort){x.paspoortVerouderd=true;if(x.onderzoek?.datum)x.bronnenVerzoek=true}
-   try{await saveWine(x);closeSheet();toast('Opgeslagen.')}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}})})}
+   const dv={van:num(f.van),tot:num(f.tot),piekVan:num(f.piekVan),piekTot:num(f.piekTot)};const jr=n=>Number.isInteger(n)&&n>=1900&&n<=2150;
+   if(dv.van||dv.tot||dv.piekVan||dv.piekTot){const fout=!dv.van||!dv.tot?'Vul bij het drinkvenster minstens Vanaf en Tot in.':![dv.van,dv.tot,dv.piekVan,dv.piekTot].every(n=>n==null||jr(n))?'Vul bij het drinkvenster jaartallen in, bijvoorbeeld 2027.':dv.tot<dv.van?'Bij het drinkvenster ligt Tot vóór Vanaf.':(dv.piekVan&&(dv.piekVan<dv.van||dv.piekVan>dv.tot))||(dv.piekTot&&(dv.piekTot<dv.van||dv.piekTot>dv.tot))||(dv.piekVan&&dv.piekTot&&dv.piekTot<dv.piekVan)?'Optimaal moet binnen Vanaf en Tot liggen.':'';if(fout){toast(fout);return}cc.drinkvenster=dv}else delete cc.drinkvenster;x.correcties=cc;
+   const anders=nieuw!==oud;
+   if(anders){delete x.vensterSchatting;if(x.onderzoek?.datum){x.onderzoek={...x.onderzoek,velden:{}};x.bronnenVerzoek=true;x.idGewijzigd=nachtDag()}if(x.paspoort)x.paspoortVerouderd=true}
+   try{await saveWine(x);closeSheet();toast('Opgeslagen.');if(anders&&x.paspoort&&sample)maakPaspoort(x.id)}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}})})}
 function voorraadSheet(w){sheet(`${head('Voorraad corrigeren')}<form class="form" id="f-vr"><label>Werkelijk aantal flessen<input name="n" type="number" min="0" inputmode="numeric" value="${stock(w)}" autofocus></label><label>Reden (optioneel)<input name="notitie" placeholder="Bijv. telling kelder"></label><button class="btn">Opslaan</button></form>`,b=>{
- $('#f-vr',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const w1=latest(w.id)||w;const d=Math.max(0,parseInt(f.n)||0)-stock(w1);if(d){const x=structuredClone(w1);x.gebeurtenissen=[...(x.gebeurtenissen||[]),{id:uid(),datum:today(),type:'correctie',delta:d,notitie:str(f.notitie,200)||''}];await saveWine(x)}closeSheet();toast('Voorraad bijgewerkt.')})})}
+ $('#f-vr',b).addEventListener('submit',async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const w1=latest(w.id)||w;const d=Math.max(0,parseInt(f.n)||0)-stock(w1);try{if(d){const x=structuredClone(w1);x.gebeurtenissen=[...(x.gebeurtenissen||[]),{id:uid(),datum:today(),type:'correctie',delta:d,notitie:str(f.notitie,200)||''}];await saveWine(x)}closeSheet();toast(d?'Voorraad bijgewerkt.':'Voorraad klopte al.')}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}})})}
 function bronSheet(w){sheet(`${head('Bronnenonderzoek')}<p>KURK. zelf kan niet op internet. Daarom onderzoekt Claude 's nachts buiten de app je wijnen: bij de producent, herkomstorganisaties en wijnpers. Een nieuwe wijn de eerste nacht, daarna elke twee weken opnieuw. Wat daar staat, komt met link in het paspoort. Jouw correcties blijven altijd staan.</p><p class="mute">${w.onderzoek?.datum?`Laatst onderzocht op ${esc(fmtD(w.onderzoek.datum))}. Volgende controle rond ${esc(fmtD(plusDagen(w.onderzoek.datum,14)))}. Markeer de wijn om hem al komende nacht te laten onderzoeken.`:'Nog niet onderzocht; dat gebeurt komende nacht.'}</p><div class="acts"><button class="btn grow" id="b-on">${w.bronnenVerzoek?'Markering opheffen':'Markeer deze wijn'}</button></div>`,b=>{
- $('#b-on',b).addEventListener('click',async()=>{await patchWine(w.id,{bronnenVerzoek:!w.bronnenVerzoek});closeSheet();toast(w.bronnenVerzoek?'Markering opgeheven.':'Gemarkeerd voor bronnenonderzoek.')})})}
+ $('#b-on',b).addEventListener('click',async()=>{try{await patchWine(w.id,{bronnenVerzoek:!w.bronnenVerzoek});closeSheet();toast(w.bronnenVerzoek?'Markering opgeheven.':'Gemarkeerd voor bronnenonderzoek.')}catch{toast('Opslaan lukte niet. Probeer het opnieuw.')}})})}
 function delSheet(w){sheet(`${head('Verwijderen?')}<p>${esc(title(w))} ${esc(jg(w))} verdwijnt met paspoort en voorraadhistorie uit je kelder. Proefnotities blijven bewaard. Tip: een lege fles hoort in het Archief; verwijderen is alleen voor vergissingen.</p><div class="acts"><button class="danger grow" id="d-ok">Ja, verwijder</button><button class="btn2" data-close>Annuleer</button></div>`,b=>{
  $('#d-ok',b).addEventListener('click',async()=>{try{await removeWine(w.id);closeSheet();location.hash='kelder';toast('Verwijderd.')}catch{toast('Verwijderen lukte niet.')}})})}
 
@@ -639,7 +649,7 @@ function proefSheet(wid,na,extern,pre={}){
  <div><p class="lab" style="margin:0 0 6px">Jouw cijfer</p><div class="scores big" role="group" aria-label="Cijfer van 1 tot 10">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button type="button" data-sc="${i}" aria-pressed="${st.cijfer===i}" class="${st.cijfer===i?'on':''}">${i}</button>`).join('')}</div></div>
  <div><p class="lab" style="margin:0 0 6px">Zo was hij</p><div class="chips">${PTAGS.map(t=>`<button type="button" data-tag="${t}" aria-pressed="false">${t}</button>`).join('')}</div></div>
  <div><p class="lab" style="margin:0 0 6px">Weer drinken of kopen?</p><div class="chips">${[['ja','Ja'],['twijfel','Misschien'],['nee','Nee']].map(([k,l])=>`<button type="button" data-ag="${k}" aria-pressed="false">${l}</button>`).join('')}</div></div>
- <label>Iets erbij?<div style="display:flex;gap:8px;align-items:flex-start"><textarea name="notitie" rows="2" placeholder="Typ, of spreek in met de microfoon op je toetsenbord" style="flex:1"></textarea>${dict?'<button type="button" class="mic" aria-label="Dicteren">🎙</button>':''}</div></label>
+ <label>Iets erbij?<div style="display:flex;gap:8px;align-items:flex-start"><textarea name="notitie" rows="2" placeholder="${dict?'Typ, of tik op de microfoon en spreek in':'Typ, of spreek in met de microfoon op je toetsenbord'}" style="flex:1"></textarea>${dict?'<button type="button" class="mic" aria-label="Dicteren"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>':''}</div></label>
  <details class="meer"><summary>Meer: gerecht, gelegenheid, datum${sample?', structuur':''}</summary><div class="form">
   ${!w?`<div id="p-ext2" class="g2" ${ext?'':'hidden'}><label>Jaargang<input name="xjg" value="${v('xjg')}" inputmode="numeric" maxlength="4" autocomplete="off"></label><label>Kleur<select name="xkleur"><option value="">—</option>${Object.entries(KL).map(([k,l])=>`<option value="${k}" ${pre.xkleur===k?'selected':''}>${l}</option>`).join('')}</select></label></div><label id="p-ext3" ${ext?'':'hidden'}>Herkomst<input name="xherk" value="${v('xherk')}" placeholder="Streek, land" autocomplete="off"></label>`:''}
   <div class="g2"><label>Gerecht<input name="gerecht" value="${v('gerecht')}"></label><label>Gelegenheid<input name="gelegenheid"></label></div>
@@ -783,10 +793,10 @@ async function saveScan(e){
   const ids=[];if(assets)for(const ft of sc.fotos){try{const r=await assets.upload(ft.blob);if(r?.id)ids.push(r.id)}catch{}}
   if(sc.fotos.length&&!ids.length&&assets)toast('Foto’s konden niet worden bewaard; de wijn wel.');
   let w,nieuw=false;
-  if(sc.dup){w=structuredClone(S.wines.find(x=>x.id===sc.dup.id)||sc.dup);w.aankopen=[...(w.aankopen||[]),a];w.gebeurtenissen=[...(w.gebeurtenissen||[]),ev];w.fotoIds=[...(w.fotoIds||[]),...ids].slice(0,6);if(str(f.bewarenVoor))w.bewarenVoor=str(f.bewarenVoor,200)}
+  if(sc.dup){w=structuredClone(latest(sc.dup.id)||sc.dup);w.aankopen=[...(w.aankopen||[]),a];w.gebeurtenissen=[...(w.gebeurtenissen||[]),ev];w.fotoIds=[...(w.fotoIds||[]),...ids].slice(0,6);if(str(f.bewarenVoor))w.bewarenVoor=str(f.bewarenVoor,200)}
   else{const id0=sc.res?{...sc.kand,...(f.producent!=null?idUit(f):{})}:idUit(f);if(!id0.producent&&!id0.naam){toast('Vul minstens een producent of wijnnaam in.');btn.disabled=false;btn.textContent='Opslaan in kelder';return}
    const dup=findDup(id0);
-   if(dup){w=structuredClone(dup);w.aankopen=[...(w.aankopen||[]),a];w.gebeurtenissen=[...(w.gebeurtenissen||[]),ev];w.fotoIds=[...(w.fotoIds||[]),...ids].slice(0,6)}
+   if(dup){w=structuredClone(latest(dup.id)||dup);w.aankopen=[...(w.aankopen||[]),a];w.gebeurtenissen=[...(w.gebeurtenissen||[]),ev];w.fotoIds=[...(w.fotoIds||[]),...ids].slice(0,6)}
    else{nieuw=true;w={id:uid(),producent:id0.producent,naam:id0.naam,cuvee:id0.cuvee||null,appellatie:id0.appellatie||null,regio:id0.regio||null,land:id0.land||null,kleur:id0.kleur||'rood',jaargang:id0.jaargang||null,nv:!!id0.nv,fotoIds:ids,aankopen:[a],gebeurtenissen:[ev],bewarenVoor:str(f.bewarenVoor,200)||'',paspoort:null,paspoortStatus:'geen',correcties:{},gereserveerd:null,bronnenVerzoek:false,aangemaakt:Date.now()}}}
   await saveWine(w);
   const wi=(S.scanWish&&S.wish.find(x=>x.id===S.scanWish))||wishFor(w);S.scanWish=null;if(wi){delWish(wi.id);toast(`„${wi.naam}” van je verlanglijst gehaald.`)}
@@ -1134,7 +1144,7 @@ function rOntdek(){
  const grp=(f)=>{const m={};inS.forEach(w=>{const k=f(w)||'Onbekend';m[k]=(m[k]||0)+stock(w)});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
  const hb=(rows)=>{const max=Math.max(1,...rows.map(r=>r[1]));return rows.slice(0,8).map(([k,v])=>`<div class="hrow"><span>${esc(k)}</span><span class="tr"><i style="width:${(v/max*100).toFixed(1)}%"></i></span><span class="v">${v}</span></div>`).join('')};
  if(fl){const waarde=inS.reduce((a,w)=>{const pr=(w.aankopen||[]).map(x=>x.prijs).filter(x=>x!=null);return a+(pr.length?pr.reduce((p,q)=>p+q,0)/pr.length*stock(w):0)},0);const sc=S.tastings.filter(t=>t.cijfer);const gem=sc.length?(sc.reduce((a,t)=>a+t.cijfer,0)/sc.length):null;
-  h+=`<hr class="rule"><p class="lab">Kelder in cijfers</p><div class="stats" style="margin-top:6px"><div class="stat"><b class="num" style="font-size:clamp(30px,8vw,40px)">${waarde?esc(eur(waarde).replace(/,\d\d$/,'')):'—'}</b><span>Aankoopwaarde</span></div><div class="stat"><b class="num" style="font-size:clamp(30px,8vw,40px)">${gem?gem.toLocaleString('nl-NL',{maximumFractionDigits:1}):'—'}</b><span>Gem. cijfer</span></div><div class="stat"><b class="num" style="font-size:clamp(30px,8vw,40px)">${S.wines.filter(w=>stock(w)<=0).length}</b><span>In archief</span></div></div>
+  h+=`<hr class="rule"><p class="lab">Kelder in cijfers</p><div class="stats" style="margin-top:6px"><div class="stat"><b class="num" style="font-size:clamp(30px,8vw,40px)">${waarde?esc(eur(waarde).replace(/,\d\d$/,'')):'—'}</b><span>Aankoop&shy;waarde</span></div><div class="stat"><b class="num" style="font-size:clamp(30px,8vw,40px)">${gem?gem.toLocaleString('nl-NL',{maximumFractionDigits:1}):'—'}</b><span>Gem. cijfer</span></div><div class="stat"><b class="num" style="font-size:clamp(30px,8vw,40px)">${S.wines.filter(w=>stock(w)<=0).length}</b><span>In archief</span></div></div>
   <p class="lab" style="margin-top:18px">Per kleur</p>${hb(grp(w=>KL[w.kleur]))}<p class="lab" style="margin-top:18px">Per land</p>${hb(grp(w=>w.land))}<p class="lab" style="margin-top:18px">Per druif</p>${hb(grp(w=>pp(w,'druiven')?.[0]?.naam))}`}
  const sh=shops();
  h+=`<hr class="rule"><p class="lab">Mijn wijnwinkels</p><p class="mute small">Hier zoekt de Keldermeester als je iets moet kopen.${S.shops?'':' Dit is een voorstel; pas het gerust aan.'}</p>${sh.map((x,i)=>`<div class="shoprow"><span><b>${esc(x.naam)}</b> <span class="mute small">${esc(x.domein)}${x.zoekUrl?' · eigen zoeklink':''}</span></span><button class="lnk small" data-shdel="${i}" style="color:var(--mute)" aria-label="Verwijder ${esc(x.naam)}">Verwijder</button></div>`).join('')||'<p class="empty">Nog geen winkels gekozen.</p>'}<div class="chips" style="margin-top:12px">${WINKELS.filter(w=>!sh.some(x=>x.domein===w.domein)).map(w=>`<button type="button" data-shadd="${esc(w.domein)}">+ ${esc(w.naam)}</button>`).join('')}<button type="button" id="sh-eigen">+ Eigen winkel</button></div>`;

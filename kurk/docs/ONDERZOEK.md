@@ -97,6 +97,15 @@ Bronnummers zijn 1-based posities in `bronnen`. `velden` gebruikt dezelfde sleut
 paspoort (`druiven`, `drinkvenster`, `serveren`, `structuur`, ...) en wint in de app van het
 paspoort, maar niet van `correcties`. Zet `bronnenVerzoek: false` na het onderzoek.
 
+**Na een identiteitswijziging** (Jurgen paste naam, producent of jaargang aan) zet de app
+`idGewijzigd: "<datum>"`, maakt `onderzoek.velden` leeg, verwijdert `vensterSchatting` en markeert de
+wijn (`bronnenVerzoek: true`). Onderzoek zo'n wijn dan **als nieuw** voor de nieuwe gegevens: vervang
+`samenvatting`, `feiten`, `afwijkend`, `nietGevonden` en `verdieping` volledig (oude teksten die
+alleen bij de vorige jaargang of wijn hoorden niet laten staan; een `verdieping`-sleutel die vervalt
+verwijder je met `{"__delete__": true}`), en verwijder daarna de markering met
+`"idGewijzigd": {"__delete__": true}`. Bronnen die niet meer bij de wijn horen blijven in `bronnen`
+staan (nummers verschuiven anders), maar er wordt niet meer naar verwezen.
+
 Schrijf met `db_write` op `update` met `ifVersion` van je laatste `db_get`. Een conflict = opnieuw
 lezen en opnieuw schrijven. Herlees na het schrijven en controleer dat elk bronnummer bestaat.
 
