@@ -38,6 +38,12 @@ test('marktcijfers zijn volledig en aannemelijk', () => {
   }
 });
 
+test('richtprijs schaalt met de grootte rond de mediaan', () => {
+  const [, , , prijs, perM2] = B.MARKT.regios.Utrecht.hoek, m2 = prijs / perM2;
+  near(B.typicalPrice('Utrecht', 'hoek', m2), prijs, 1);
+  near(B.typicalPrice('Utrecht', 'hoek', m2 * 1.1) / prijs, 1.069, 0.001);
+});
+
 test('kleine regio wordt afgezwakt, grote regio vrijwel niet', () => {
   const pct = (r, t) => 100 * (Math.exp(B.overbid(r, t)) - 1), raw = (r, t) => B.MARKT.regios[r][t][0];
   assert.ok(pct('Delfzijl en omgeving', 'tussen') < raw('Delfzijl en omgeving', 'tussen') - 3);

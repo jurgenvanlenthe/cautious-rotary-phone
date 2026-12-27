@@ -43,7 +43,14 @@ def read_region(path):
     over = column(text, 'Vraag-verkoopprijsverschil', '% Boven')
     above = column(text, '% Boven vraagprijs', None)
     count = column(text, 'Aantal transacties  ', 'Transactieprijs  ')
-    return title.strip(), quarter, {k: [over[k], above[k], int(count[k])] for k in TYPES.values()}
+    price = column(text, 'Transactieprijs  ', 'Transactieprijs per m')
+    per_m2 = column(text, 'Transactieprijs per m', 'Verkooptijd  ')
+    days = column(text, 'Verkooptijd  ', 'Aantal in aanbod')
+    rows = {k: [over[k], above[k], int(count[k]), int(price[k] * 1000), int(per_m2[k]), int(days[k])] for k in TYPES.values()}
+    for k, r in rows.items():
+        if not 40 < r[3] / r[4] < 320:
+            raise ValueError(f'{title} {k}: prijs {r[3]} en m²-prijs {r[4]} passen niet bij elkaar')
+    return title.strip(), quarter, rows
 
 
 def main():
@@ -67,7 +74,8 @@ def main():
     head = ',\n'.join(f'  {k}: {json.dumps(v)}' for k, v in data.items())
     Path(__file__).parent.parent.joinpath('markt.js').write_text(
         '// Gemaakt door data/haal-marktcijfers.py. Bronnen: NVM-marktoverzichten per regio, CBS-tabel 85773NED.\n'
-        '// Per woningtype: [gemiddeld overbod in %, % boven de vraagprijs verkocht, aantal verkopen].\n'
+        '// Per woningtype: [gemiddeld overbod in %, % boven de vraagprijs verkocht, aantal verkopen,\n'
+        '// mediane verkoopprijs, mediane prijs per m², verkooptijd in dagen].\n'
         "(function (root, data) { if (typeof module === 'object' && module.exports) module.exports = data; else root.BodkompasMarkt = data; })"
         "(typeof self !== 'undefined' ? self : this, {\n" + head + ',\n  regios: {\n' + rows + '\n  },\n});\n', encoding='utf-8')
     print(f"{len(regions)} overzichten, {data['kwartaal']}, prijsstijging {data['prijsstijging']}% ({data['prijsmaand']})")

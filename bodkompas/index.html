@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bodkompas</title>
-<meta name="claude:search" content="Rekenhulp in het Nederlands voor het bieden op een huis. Je vult vraagprijs, oppervlakte, WOZ-waarde en verkochte buurwoningen in en ziet een kanscurve van het winnende bod plus een geadviseerd bod. Een logboek vergelijkt voorspellingen met echte verkoopprijzen en leert daarvan. Ook te vinden als biedcalculator, overbiedcalculator of huizenbod voorspeller.">
+<meta name="claude:search" content="Rekenhulp in het Nederlands voor het bieden op een huis. Je vult vraagprijs, oppervlakte, WOZ-waarde en verkochte buurwoningen in en ziet een kanscurve van het winnende bod plus een geadviseerd bod. Een zoekprofiel toont richtprijzen per woningtype. Een logboek vergelijkt voorspellingen met echte verkoopprijzen en leert daarvan. Ook te vinden als biedcalculator, overbiedcalculator of huizenbod voorspeller.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
 <style>
@@ -38,7 +38,7 @@ button{font:500 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;b
 button.main{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ref{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:14px;border-top:1px solid var(--line)}
-.ref button,#saveMarket{align-self:end}
+.ref button,#saveMarket,#saveProfile{align-self:end}
 .big{font-size:clamp(38px,6vw,60px);margin-block:6px 8px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-top:1px solid var(--line);padding-top:14px;margin:0}
 .facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:2px 0 0;font-weight:600;font-size:18px}
@@ -52,7 +52,7 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:75ch}
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}.facts:empty{display:none}#bar{display:none}
 #toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;display:flex;gap:14px;align-items:center;z-index:5}#toast button{color:inherit;border-color:currentColor}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}#bar{display:flex;justify-content:space-between;gap:12px;position:sticky;bottom:0;z-index:4;padding:12px max(16px,4vw);background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}#bar span{font-weight:400}#toast{bottom:64px}}
-@media(max-width:600px){.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0 4px 8.5em;text-align:left}.stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--soft);font-size:14px}}
+@media(max-width:600px){.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:4px 0 4px 8.5em;text-align:left}.stack small{display:block}.stack td br{display:none}.stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--soft);font-size:14px}}
 </style>
 </head>
 <body>
@@ -73,11 +73,13 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:75ch}
       <label for="vraagprijs">Laatste vraagprijs (€)<input id="vraagprijs" inputmode="numeric"></label>
       <label for="maximum">Jouw maximum (€)<input id="maximum" inputmode="numeric"></label>
       <label for="m2">Woonoppervlakte (m²)<input id="m2" inputmode="numeric"></label>
-      <label for="woz">WOZ-waarde (€)<input id="woz" inputmode="numeric"></label>
+      <label for="slaapkamers">Slaapkamers<input id="slaapkamers" inputmode="numeric"></label>
+      <label class="wide" for="woz">WOZ-waarde (€)<input id="woz" inputmode="numeric"></label>
     </div>
     <fieldset><legend>Drukte bij de bezichtiging</legend><div class="seg">
       <label><input type="radio" name="drukte" value="rustig" id="d0">Rustig</label><label><input type="radio" name="drukte" value="normaal" id="d1">Normaal</label><label><input type="radio" name="drukte" value="druk" id="d2">Druk</label></div></fieldset>
     <div>
+      <label class="check"><input type="checkbox" id="tuin">Heeft een tuin</label>
       <label class="check"><input type="checkbox" id="verlaagd">Vraagprijs is al eens verlaagd</label>
       <label class="check"><input type="checkbox" id="vanaf">Het is een ‘bieden vanaf’-prijs</label>
       <label class="check"><input type="checkbox" id="matig">Woning is matig onderhouden</label>
@@ -90,6 +92,7 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:75ch}
       <div id="refs"></div>
       <button type="button" id="addRef">Verkocht huis toevoegen</button>
     </div>
+    <p id="fit" hidden></p>
     <button class="main" id="save" disabled>Opslaan in logboek</button>
   </form>
 
@@ -108,19 +111,33 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:75ch}
 </section>
 
 <section class="band stackv">
+  <h2>Zoekprofiel</h2>
+  <p>Waar zoek je naar? De tabel laat zien wat zulke huizen ongeveer kosten en hoe hard er op geboden wordt.</p>
+  <form id="profile" class="grid" style="max-width:760px">
+    <label for="pRegio">Regio<select id="pRegio"></select></label>
+    <label for="pM2">Groter dan (m²)<input id="pM2" inputmode="numeric"></label>
+    <label for="pSlk">Slaapkamers, minstens<input id="pSlk" inputmode="numeric"></label>
+    <div class="row"><label class="check"><input type="checkbox" id="pTuin">Met tuin</label><label class="check"><input type="checkbox" id="pApp">Ook appartementen</label></div>
+    <button id="saveProfile" disabled>Zoekprofiel opslaan</button>
+  </form>
+  <table class="stack"><thead><tr><th>Woningtype</th><th class="num" id="priceHead">Richtprijs</th><th class="num">Gemiddeld overbod</th><th class="num">Boven vraagprijs verkocht</th><th class="num">Verkooptijd</th></tr></thead><tbody id="types"></tbody></table>
+  <p class="note" id="typesNote"></p>
+</section>
+
+<section class="band pale stackv">
   <h2>Logboek</h2>
   <p>Sla elk huis op dat je volgt, ook als je er niet op biedt. Vul de verkoopprijs in zodra je die weet: daar leert het model van.</p>
   <p class="note" id="state">Logboek wordt geladen…</p>
   <table class="stack" id="log" hidden><thead><tr><th>Huis</th><th class="num">Vraagprijs</th><th class="num">Voorspeld</th><th class="num">Marge (80%)</th><th>Verkocht voor</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 </section>
 
-<section class="band pale stackv">
+<section class="band stackv">
   <h2 id="scoreTitle">Hoe betrouwbaar is het al?</h2>
   <p id="scoreText"></p>
   <dl class="facts" id="scoreFacts"></dl>
 </section>
 
-<section class="band">
+<section class="band pale">
   <details open><summary>Waar haal je de gegevens?</summary><ul>
     <li><b>WOZ-waarde:</b> gratis per adres op <a href="https://www.wozwaardeloket.nl">wozwaardeloket.nl</a>.</li>
     <li><b>Verkoopprijs:</b> bij het <a href="https://www.kadaster.nl">Kadaster</a>, tegen betaling per woning, nadat de akte bij de notaris is getekend.</li>
@@ -136,6 +153,7 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:75ch}
     <li>Ook het effect van een lange verkooptijd en matig onderhoud komt van de NVM. Hoe ver losse verkopen uit elkaar liggen, is geschat uit dezelfde regiocijfers.</li>
     <li>Verkochte huizen worden omgerekend naar de grootte of WOZ-waarde van jouw huis en naar de prijzen van nu.</li>
     <li>De effecten van drukte, een verlaagde vraagprijs en ‘bieden vanaf’ zijn aannames. Ze schuiven op met de verkopen in jouw logboek.</li>
+    <li>Tuin en slaapkamers tellen niet los mee in de berekening. Kies daarom vergelijkbare huizen die ze ook hebben.</li>
     <li>Het model ziet geen sfeer, onderhoud, fundering of die ene bieder die veel te veel biedt. Daarom krijg je een kans en geen zekerheid.</li>
     <li>Verkopers kiezen niet altijd het hoogste bod. Voorwaarden zoals financiering, bouwkundige keuring en opleverdatum tellen mee.</li></ul></details>
   <details><summary>Back-up</summary>
@@ -161,20 +179,21 @@ const digits = s => Number(String(s ?? '').replace(/\D/g, '')) || 0;
 const decimal = s => { const n = parseFloat(String(s ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const ago = m => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - m); return iso(d); };
-const MONEY = ['vraagprijs', 'maximum', 'woz'], TEXT = ['adres', 'regio', 'type', 'looptijd', ...MONEY, 'm2', 'datum'], CHECKS = ['verlaagd', 'vanaf', 'matig'];
+const MONEY = ['vraagprijs', 'maximum', 'woz'], TEXT = ['adres', 'regio', 'type', 'looptijd', ...MONEY, 'm2', 'slaapkamers', 'datum'], CHECKS = ['tuin', 'verlaagd', 'vanaf', 'matig'];
 const blankRef = () => ({ naam: '', prijs: '', datum: '', m2: '', woz: '' });
-const blank = () => ({ id: null, example: false, doel: 80, drukte: 'normaal', regio: 'Nederland', type: 'tussen', looptijd: 'kort', adres: '', vraagprijs: '', maximum: '', m2: '', woz: '', datum: '', verlaagd: false, vanaf: false, matig: false, referenties: [blankRef()] });
-const sample = () => ({ ...blank(), example: true, adres: 'Voorbeeldstraat 1', regio: 'Utrecht', vraagprijs: '425.000', maximum: '475.000', m2: '105', drukte: 'druk', referenties: [
-  { naam: 'Voorbeeldstraat 9', prijs: '452.000', datum: ago(3), m2: '104', woz: '' },
-  { naam: 'Voorbeeldstraat 22', prijs: '438.500', datum: ago(6), m2: '98', woz: '' },
-  { naam: 'Voorbeeldlaan 5', prijs: '471.000', datum: ago(9), m2: '114', woz: '' }] });
+const blank = () => ({ id: null, example: false, doel: 80, drukte: 'normaal', regio: 'Nederland', type: 'tussen', looptijd: 'kort', adres: '', vraagprijs: '', maximum: '', m2: '', slaapkamers: '', woz: '', datum: '', tuin: false, verlaagd: false, vanaf: false, matig: false, referenties: [blankRef()] });
+const sample = () => ({ ...blank(), example: true, adres: 'Voorbeeldstraat 1', regio: 'Utrecht', vraagprijs: '595.000', maximum: '650.000', m2: '124', slaapkamers: '4', tuin: true, drukte: 'druk', referenties: [
+  { naam: 'Voorbeeldstraat 9', prijs: '641.000', datum: ago(3), m2: '126', woz: '' },
+  { naam: 'Voorbeeldstraat 22', prijs: '618.500', datum: ago(6), m2: '118', woz: '' },
+  { naam: 'Voorbeeldlaan 5', prijs: '655.000', datum: ago(9), m2: '131', woz: '' }] });
 
-let state = sample(), houses = [], settings = {}, store = null, current = null;
+const NAMES = { tussen: 'Tussenwoning', hoek: 'Hoekwoning', kap: 'Twee-onder-een-kap', vrij: 'Vrijstaand', app: 'Appartement' };
+let state = sample(), houses = [], settings = {}, profile = null, store = null, current = null;
 
 // ---------- Formulier ----------
 const today = () => iso(new Date());
 function toHouse() {
-  return { adres: state.adres.trim(), regio: state.regio, type: state.type, looptijd: state.looptijd, vraagprijs: digits(state.vraagprijs), maximum: digits(state.maximum), m2: digits(state.m2), woz: digits(state.woz),
+  return { adres: state.adres.trim(), regio: state.regio, type: state.type, looptijd: state.looptijd, vraagprijs: digits(state.vraagprijs), maximum: digits(state.maximum), m2: digits(state.m2), slaapkamers: digits(state.slaapkamers), tuin: state.tuin, woz: digits(state.woz),
     datum: state.datum || today(), drukte: state.drukte, verlaagd: state.verlaagd, vanaf: state.vanaf, matig: state.matig, doel: state.doel,
     referenties: state.referenties.map(r => ({ naam: r.naam.trim(), prijs: digits(r.prijs), datum: r.datum, m2: digits(r.m2), woz: digits(r.woz) })).filter(r => r.prijs) };
 }
@@ -182,7 +201,7 @@ const group = n => (n ? n.toLocaleString('nl-NL') : '');
 function fromHouse(h) {
   const refs = (h.referenties || []).map(r => ({ naam: r.naam || '', prijs: group(r.prijs), datum: r.datum || '', m2: r.m2 ? String(r.m2) : '', woz: group(r.woz) }));
   return { ...blank(), id: h.id, regio: h.regio || 'Nederland', type: h.type || 'tussen', looptijd: h.looptijd || 'kort', doel: h.doel || 80, drukte: h.drukte || 'normaal', adres: h.adres || '', vraagprijs: group(h.vraagprijs), maximum: group(h.maximum),
-    m2: h.m2 ? String(h.m2) : '', woz: group(h.woz), datum: h.datum || '', verlaagd: !!h.verlaagd, vanaf: !!h.vanaf, matig: !!h.matig, referenties: refs.length ? refs : [blankRef()] };
+    m2: h.m2 ? String(h.m2) : '', slaapkamers: h.slaapkamers ? String(h.slaapkamers) : '', tuin: !!h.tuin, woz: group(h.woz), datum: h.datum || '', verlaagd: !!h.verlaagd, vanaf: !!h.vanaf, matig: !!h.matig, referenties: refs.length ? refs : [blankRef()] };
 }
 function fillForm() {
   for (const k of TEXT) $(k).value = state[k];
@@ -195,6 +214,26 @@ function drawRefs() {
   const f = (i, k, label, attrs) => `<label for="r${i}${k}">${label}<input id="r${i}${k}" data-i="${i}" data-k="${k}" value="${esc(state.referenties[i][k])}" ${attrs}></label>`;
   $('refs').innerHTML = state.referenties.map((r, i) => `<div class="ref">${f(i, 'naam', 'Adres', '')}${f(i, 'prijs', 'Verkoopprijs (€)', 'inputmode="numeric"')}${f(i, 'datum', 'Verkocht op', 'type="date"')}${f(i, 'm2', 'm²', 'inputmode="numeric"')}${f(i, 'woz', 'WOZ (€)', 'inputmode="numeric"')}<button type="button" data-del="${i}">Weghalen</button></div>`).join('');
 }
+// Lijst met eisen waar een huis niet aan voldoet; null zonder profiel.
+function misses(h) {
+  if (!profile) return null;
+  const out = [];
+  if (profile.m2 && !(h.m2 > profile.m2)) out.push(h.m2 ? `${h.m2} m² is niet groter dan ${profile.m2} m²` : 'oppervlakte ontbreekt');
+  if (profile.slaapkamers && !(h.slaapkamers >= profile.slaapkamers)) out.push(h.slaapkamers ? `${h.slaapkamers} ${h.slaapkamers === 1 ? 'slaapkamer' : 'slaapkamers'}, je wilt er ${profile.slaapkamers}` : 'aantal slaapkamers ontbreekt');
+  if (profile.tuin && !h.tuin) out.push('geen tuin aangevinkt');
+  if (!profile.app && h.type === 'app') out.push('het is een appartement');
+  return out;
+}
+function drawProfile() {
+  const p = profile || { regio: 'Nederland', m2: 0, slaapkamers: 0, tuin: false, app: true };
+  if (!$('profile').contains(document.activeElement)) {
+    $('pRegio').value = p.regio; $('pM2').value = p.m2 || ''; $('pSlk').value = p.slaapkamers || ''; $('pTuin').checked = !!p.tuin; $('pApp').checked = !!p.app;
+  }
+  const r = B.MARKT.regios[p.regio] || B.MARKT.regios.Nederland;
+  $('priceHead').textContent = p.m2 ? `Richtprijs bij ${p.m2} m²` : 'Mediane prijs';
+  $('types').innerHTML = Object.keys(NAMES).filter(t => t !== 'app' || p.app).map(t => `<tr><td data-l="Type"><b>${NAMES[t]}</b></td><td data-l="Richtprijs" class="num">${about(p.m2 ? B.typicalPrice(p.regio, t, p.m2) : r[t][3])}${p.m2 ? `<br><small>mediaan ${about(r[t][3])}, ${Math.round(r[t][3] / r[t][4])} m²</small>` : ''}</td><td data-l="Overbod" class="num">${pct(r[t][0] / 100, 1)}</td><td data-l="Boven vraagprijs" class="num">${pct(r[t][1] / 100)}</td><td data-l="Verkooptijd" class="num">${r[t][5]} dagen</td></tr>`).join('');
+  $('typesNote').textContent = `${p.regio === 'Nederland' ? 'Heel Nederland' : 'NVM-regio ' + p.regio}, ${B.MARKT.kwartaal}.` + (p.m2 ? ' De richtprijs is een grove schatting, omgerekend vanaf de mediane woning. Per plaats en wijk zijn de verschillen groot.' : '');
+}
 function touched() { state.example = false; update(); }
 
 // ---------- Uitkomst ----------
@@ -206,6 +245,9 @@ function update() {
   $('save').textContent = state.id ? 'Wijzigingen opslaan' : 'Opslaan in logboek';
   $('save').disabled = !store || state.example;
   $('doelText').textContent = state.doel + '%';
+  const miss = state.example || !h.vraagprijs ? null : misses(h);
+  $('fit').hidden = !miss;
+  if (miss) $('fit').textContent = miss.length ? `Past nog niet in je zoekprofiel: ${miss.join('; ')}.` : 'Dit huis past in je zoekprofiel.';
   $('out').hidden = !h.vraagprijs; $('empty').hidden = !!h.vraagprijs;
   try { if (!state.example) localStorage.setItem('bodkompas-concept', JSON.stringify(state)); else localStorage.removeItem('bodkompas-concept'); } catch {}
   $('bar').hidden = !h.vraagprijs;
@@ -219,7 +261,7 @@ function update() {
     + (over > 1000 ? ` Dit bod ligt ongeveer ${about(over)} boven de geschatte waarde. Een hypotheek dekt meestal niet meer dan de taxatiewaarde, dus reken op eigen geld.` : '');
   $('facts').innerHTML = [['Verwacht winnend bod', about(mid)], ['Marge (80% zeker)', `${about(p.bod(0.1))} tot ${about(p.bod(0.9))}`],
     ['Waarde volgens vergelijkbare huizen', p.ref ? about(p.ref.waarde) : 'Nog geen huizen ingevuld'],
-    ['Gemiddeld overbod voor dit type en deze regio', pct(Math.exp(B.overbid(h.regio, h.type)) - 1, 1)]].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
+    ['Overbod waar het model hier mee begint', pct(Math.exp(B.overbid(h.regio, h.type)) - 1, 1)]].map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('');
   let prev = 0;
   $('ladder').innerHTML = [0.5, 0.65, 0.8, 0.9, 0.95].map(q => {
     const b = Math.ceil(p.bod(q) / 500) * 500, row = `<tr><td>${pct(q)}</td><td class="num">${eur(b)}</td><td class="num">${pct(b / h.vraagprijs - 1, 1)}</td><td class="num">${prev ? '+' + eur(b - prev) : ''}</td></tr>`;
@@ -267,7 +309,7 @@ function renderAll() {
   if (store) $('state').textContent = list.length ? '' : 'Nog geen huizen. Begin met een paar huizen in jouw zoekgebied die net verkocht zijn, dan heeft het model meteen iets om van te leren.';
   $('state').hidden = !$('state').textContent;
   $('rows').innerHTML = list.map(h => { const v = h.voorspelling || {}, id = esc(h.id);
-    return `<tr><td data-l="Huis"><b>${esc(h.adres || 'Zonder adres')}</b><br><small>${esc(h.datum)}</small></td><td data-l="Vraagprijs" class="num">${eur(h.vraagprijs)}</td><td data-l="Voorspeld" class="num">${about(v.midden || 0)}</td><td data-l="Marge (80%)" class="num">${about(v.laag || 0)} tot ${about(v.hoog || 0)}</td><td data-l="Verkocht voor"><form data-sold="${id}"><input inputmode="numeric" aria-label="Verkoopprijs" id="s-${id}" value="${group(h.verkoopprijs)}"><button>Bewaar</button></form></td><td data-l=""><div class="row"><button type="button" data-open="${id}">Open</button><button type="button" data-remove="${id}">Verwijder</button></div></td></tr>`; }).join('');
+    return `<tr><td data-l="Huis"><b>${esc(h.adres || 'Zonder adres')}</b><br><small>${esc(h.datum)}${misses(h)?.length ? ', buiten zoekprofiel' : ''}</small></td><td data-l="Vraagprijs" class="num">${eur(h.vraagprijs)}</td><td data-l="Voorspeld" class="num">${about(v.midden || 0)}</td><td data-l="Marge (80%)" class="num">${about(v.laag || 0)} tot ${about(v.hoog || 0)}</td><td data-l="Verkocht voor"><form data-sold="${id}"><input inputmode="numeric" aria-label="Verkoopprijs" id="s-${id}" value="${group(h.verkoopprijs)}"><button>Bewaar</button></form></td><td data-l=""><div class="row"><button type="button" data-open="${id}">Open</button><button type="button" data-remove="${id}">Verwijder</button></div></td></tr>`; }).join('');
   const s = B.score(houses), m = B.learn(sold(), settings);
   $('scoreTitle').textContent = s.n ? (s.n < 10 ? 'Nog te vroeg om op te vertrouwen' : s.fout < s.foutSimpel ? 'Het model verslaat de vuistregel' : 'De vuistregel is nog even goed') : 'Hoe betrouwbaar is het al?';
   $('scoreText').textContent = !s.n ? 'Dat zie je hier zodra je bij opgeslagen huizen de echte verkoopprijs invult. De voorspelling wordt bij het opslaan vastgezet, dus achteraf bijsturen kan niet.'
@@ -278,18 +320,24 @@ function renderAll() {
 function fillMarket() { const m = { ...B.DEFAULT_MARKET, ...settings }; if (document.activeElement !== $('prijsstijging')) $('prijsstijging').value = String(m.prijsstijging).replace('.', ','); }
 
 // ---------- Opslag: database in Claude, anders deze browser ----------
+function setProfile(p) {
+  profile = p && B.MARKT.regios[p.regio] ? { ...p } : null;
+  // Een nog leeg formulier begint in de regio van het profiel.
+  if (profile && !state.example && !state.id && !state.adres && !state.vraagprijs) $('regio').value = state.regio = profile.regio;
+  drawProfile();
+}
 function localStore() {
   const read = () => { try { return JSON.parse(localStorage.getItem('bodkompas')) || {}; } catch { return {}; } };
   const write = async d => { localStorage.setItem('bodkompas', JSON.stringify(d)); load(); };
-  const load = () => { const d = read(); houses = d.huizen || []; settings = d.instellingen || {}; fillMarket(); renderAll(); };
+  const load = () => { const d = read(); houses = d.huizen || []; settings = d.instellingen || {}; setProfile(d.profiel); fillMarket(); renderAll(); };
   return { load, put: h => { const d = read(); d.huizen = [...(d.huizen || []).filter(x => x.id !== h.id), h]; return write(d); },
-    del: id => { const d = read(); d.huizen = (d.huizen || []).filter(x => x.id !== id); return write(d); }, market: s => write({ ...read(), instellingen: s }) };
+    del: id => { const d = read(); d.huizen = (d.huizen || []).filter(x => x.id !== id); return write(d); }, market: s => write({ ...read(), instellingen: s }), profile: s => write({ ...read(), profiel: s }) };
 }
 function dbStore(db) {
   const col = db.collection('huizen');
-  return { put: h => { const { id, ...body } = h; return col.doc(id).set(body); }, del: id => col.doc(id).delete(), market: s => db.doc('instellingen/markt').set(s) };
+  return { put: h => { const { id, ...body } = h; return col.doc(id).set(body); }, del: id => col.doc(id).delete(), market: s => db.doc('instellingen/markt').set(s), profile: s => db.doc('instellingen/profiel').set(s) };
 }
-function ready(s) { store = s; for (const id of ['saveMarket', 'restore']) $(id).disabled = false; }
+function ready(s) { store = s; for (const id of ['saveMarket', 'saveProfile', 'restore']) $(id).disabled = false; }
 async function connect() {
   const db = window.claude?.use ? await window.claude.use('db').catch(() => null) : null;
   if (!db) { ready(localStore()); store.load(); $('state').hidden = false; $('state').textContent = 'Je logboek staat alleen in deze browser. Maak af en toe een back-up onderaan de pagina.'; return; }
@@ -301,6 +349,7 @@ async function connect() {
     renderAll();
   }, fail);
   db.doc('instellingen/markt').onSnapshot(snap => { settings = snap.exists ? { ...snap.data() } : {}; fillMarket(); renderAll(); }, () => {});
+  db.doc('instellingen/profiel').onSnapshot(snap => { setProfile(snap.exists ? snap.data() : null); renderAll(); }, () => {});
 }
 let toastTimer;
 function toast(text, undo) {
@@ -323,7 +372,7 @@ $('form').addEventListener('focusout', e => { const k = e.target.dataset.k || e.
 $('doel').addEventListener('input', e => { state.doel = +e.target.value; update(); });
 $('addRef').addEventListener('click', () => { state.referenties.push(blankRef()); drawRefs(); touched(); $(`r${state.referenties.length - 1}naam`).focus(); });
 $('refs').addEventListener('click', e => { const i = e.target.dataset.del; if (i === undefined) return; state.referenties.splice(+i, 1); drawRefs(); touched(); });
-$('clear').addEventListener('click', () => { const old = state; state = { ...blank(), regio: old.example ? 'Nederland' : old.regio, type: old.type }; fillForm(); $('adres').focus(); if (!old.example) toast('Formulier leeggemaakt.', () => { state = old; fillForm(); }); });
+$('clear').addEventListener('click', () => { const old = state; state = { ...blank(), regio: old.example ? profile?.regio || 'Nederland' : old.regio, type: old.type }; fillForm(); $('adres').focus(); if (!old.example) toast('Formulier leeggemaakt.', () => { state = old; fillForm(); }); });
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
   const h = toHouse();
@@ -353,6 +402,10 @@ $('rows').addEventListener('click', async e => {
   if (d.open) { state = fromHouse(h); fillForm(); $('form').scrollIntoView(); }
   else if (store && await attempt(() => store.del(h.id), `${h.adres || 'Huis'} verwijderd.`, () => attempt(() => store.put(h), 'Teruggezet.')) && state.id === h.id) { state.id = null; update(); }
 });
+$('profile').addEventListener('submit', e => {
+  e.preventDefault(); document.activeElement?.blur();
+  attempt(() => store.profile({ regio: $('pRegio').value, m2: digits($('pM2').value), slaapkamers: digits($('pSlk').value), tuin: $('pTuin').checked, app: $('pApp').checked }), 'Zoekprofiel opgeslagen.');
+});
 $('market').addEventListener('submit', e => {
   e.preventDefault();
   const g = decimal($('prijsstijging').value);
@@ -371,14 +424,14 @@ $('svg').addEventListener('pointerleave', () => draw());
 const resize = new ResizeObserver(() => draw()); resize.observe($('plot'));
 
 // ---------- Start ----------
-$('regio').innerHTML = Object.keys(B.MARKT.regios).map(n => `<option value="${esc(n)}">${n === 'Nederland' ? 'Weet ik niet (landelijk)' : esc(n)}</option>`).join('');
+$('regio').innerHTML = $('pRegio').innerHTML = Object.keys(B.MARKT.regios).map(n => `<option value="${esc(n)}">${n === 'Nederland' ? 'Weet ik niet (landelijk)' : esc(n)}</option>`).join('');
 $('source').textContent = `Overbod per regio: NVM, ${B.MARKT.kwartaal}. Prijsstijging: CBS, ${B.MARKT.prijsstijging.toLocaleString('nl-NL')}% in een jaar (${B.MARKT.prijsmaand}). Deze cijfers verouderen: vraag Claude elk kwartaal om ze te verversen.`;
 window.claude?.hot?.snapshot(() => state);
 const start = saved => {
   let draft = saved && saved.referenties ? saved : null;
   if (!draft) try { draft = JSON.parse(localStorage.getItem('bodkompas-concept')); } catch {}
   if (draft && Array.isArray(draft.referenties)) state = { ...blank(), ...draft };
-  fillMarket(); fillForm(); connect();
+  fillMarket(); fillForm(); drawProfile(); connect();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 }

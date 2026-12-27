@@ -106,6 +106,7 @@
   // ---------- Marktniveau ----------
   // Kleine regio's schommelen per kwartaal sterk (13 verkopen zeggen weinig). Daarom
   // trekken we elk cijfer naar 'landelijk type + regio-effect', met gewicht 60 verkopen.
+  // Getoetst door het ene kwartaal uit het andere te voorspellen: 40 tot 100 is het best.
   function overbid(regio, type) {
     const nl = MARKT.regios.Nederland, r = MARKT.regios[regio], t = SPREAD[type] ? type : 'totaal';
     if (!r || r === nl) return Math.log(1 + nl[t][0] / 100);
@@ -114,6 +115,12 @@
     const effect = kinds.reduce((s, k) => s + r[k][2] * (r[k][0] - nl[k][0]), 0) / all;
     const [own, , n] = r[t];
     return Math.log(1 + (n * own + 60 * (nl[t][0] + effect * all / (all + 60))) / (n + 60) / 100);
+  }
+  // Ruwe prijs van een huis van deze grootte: mediaan van regio en type, omgerekend
+  // naar m². De mediane grootte benaderen we met prijs / prijs per m².
+  function typicalPrice(regio, type, m2) {
+    const [, , , price, perM2] = (MARKT.regios[regio] || MARKT.regios.Nederland)[type];
+    return price * Math.pow(m2 / (price / perM2), SIZE_ELASTICITY);
   }
   function market(settings) {
     const m = { ...DEFAULT_MARKET, ...(settings || {}) };
@@ -239,5 +246,5 @@
     };
   }
 
-  return { DEFAULT_MARKET, MARKT, PRIORS, overbid, tCdf, tQuantile, market, referenceValue, learn, predict, advise, score, freeze };
+  return { DEFAULT_MARKET, MARKT, PRIORS, overbid, typicalPrice, tCdf, tQuantile, market, referenceValue, learn, predict, advise, score, freeze };
 });
