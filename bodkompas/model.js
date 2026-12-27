@@ -4,25 +4,32 @@
 // regressie. De startwaarden (PRIORS) komen uit landelijke cijfers of zijn een
 // expliciete aanname; elke verkoop die de gebruiker invoert schuift ze op.
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.Bodkompas = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./markt.js'));
+  else root.Bodkompas = factory(root.BodkompasMarkt);
+})(typeof self !== 'undefined' ? self : this, function (MARKT) {
   'use strict';
 
-  const DEFAULT_MARKET = {
-    overbod: 4.8,       // % gemiddeld verschil vraagprijs/verkoopprijs, landelijk
-    aandeelBoven: 70.5, // % van de woningen dat boven de vraagprijs verkoopt
-    prijsstijging: 4,   // % per jaar, om oudere verkopen naar nu te rekenen (aanname)
-  };
+  const DEFAULT_MARKET = { prijsstijging: MARKT.prijsstijging }; // % per jaar (CBS)
+
+  // Spreiding van ln(verkoopprijs / vraagprijs) binnen een regio en woningtype.
+  // Geschat uit 516 NVM-cellen (regio x type x kwartaal, minstens 60 verkopen) als
+  // helling van het gemiddelde overbod op z(aandeel boven vraagprijs). Voor
+  // vrijstaand kwam daar 0,050 uit, maar veel verkopen precies op de vraagprijs
+  // drukken dat getal; daar houden we voorzichtig de waarde van de andere huizen aan.
+  const SPREAD = { tussen: 0.067, hoek: 0.067, kap: 0.067, vrij: 0.067, app: 0.086, totaal: 0.072 };
+
+  // Gemiddeld overbod naar verkooptijd, tegenover 3,3% voor alles (NVM, 3e kw. 2026).
+  const DURATION = { kort: Math.log(1.042 / 1.033), half: Math.log(0.982 / 1.033), lang: Math.log(0.971 / 1.033) };
 
   // [verwachting, onzekerheid] per kenmerk, in log-punten (0,01 is ongeveer 1%).
   const PRIORS = {
-    regio: [0, 0.025],         // afwijking van het ingestelde marktniveau (aanname)
+    regio: [0, 0.02],          // jouw buurt en dit moment tegenover het NVM-cijfer (aanname)
     waarde: [1, 0.25],         // gewicht van de referentiewaarde (aanname)
     drukte: [0.025, 0.015],    // rustig = -1, druk = +1 (aanname)
-    verlaagd: [Math.log(1.032 / 1.048), 0.01], // 3,2% tegenover 4,8% landelijk
-    lang: [-0.03, 0.02],       // langer dan 6 weken te koop (aanname)
+    verlaagd: [-0.01, 0.01],   // vraagprijs eerder verlaagd (aanname)
+    looptijd: [1, 0.3],        // vermenigvuldigt DURATION
     vanaf: [0.04, 0.03],       // 'bieden vanaf' in plaats van vraagprijs (aanname)
+    matig: [Math.log(1.018 / 1.033), 0.01], // lage kwaliteitsscore: 1,8% overbod (NVM, 3e kw. 2026)
   };
   const PRIOR_DF = 12;          // hoe stevig we aan de start-onzekerheid vasthouden
   const COMP_SD = 0.12;         // ruis van een enkele referentiewoning (aanname)
@@ -75,8 +82,6 @@
     }
     return (lo + hi) / 2;
   }
-  // Inverse normale verdeling via dezelfde bisectie (df groot is praktisch normaal).
-  const zQuantile = p => tQuantile(p, 1e6);
 
   function invert(matrix) {
     const n = matrix.length;
@@ -99,14 +104,20 @@
   const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 
   // ---------- Marktniveau ----------
+  // Kleine regio's schommelen per kwartaal sterk (13 verkopen zeggen weinig). Daarom
+  // trekken we elk cijfer naar 'landelijk type + regio-effect', met gewicht 60 verkopen.
+  function overbid(regio, type) {
+    const nl = MARKT.regios.Nederland, r = MARKT.regios[regio], t = SPREAD[type] ? type : 'totaal';
+    if (!r || r === nl) return Math.log(1 + nl[t][0] / 100);
+    const kinds = Object.keys(nl).filter(k => k !== 'totaal');
+    const all = kinds.reduce((s, k) => s + r[k][2], 0);
+    const effect = kinds.reduce((s, k) => s + r[k][2] * (r[k][0] - nl[k][0]), 0) / all;
+    const [own, , n] = r[t];
+    return Math.log(1 + (n * own + 60 * (nl[t][0] + effect * all / (all + 60))) / (n + 60) / 100);
+  }
   function market(settings) {
     const m = { ...DEFAULT_MARKET, ...(settings || {}) };
-    const premium = Math.log(1 + m.overbod / 100);
-    // Als 70,5% boven de vraagprijs eindigt bij gemiddeld +4,8%, volgt daaruit hoe
-    // ver individuele verkopen uit elkaar liggen (bij benadering normaal verdeeld).
-    // Altijd de landelijke cijfers: een regionaal gemiddelde zegt niets over spreiding.
-    const sd = Math.log(1 + DEFAULT_MARKET.overbod / 100) / zQuantile(DEFAULT_MARKET.aandeelBoven / 100);
-    return { premium, sd, growth: m.prijsstijging / 100 };
+    return { growth: m.prijsstijging / 100 };
   }
 
   // ---------- Referentiewaarde ----------
@@ -138,12 +149,15 @@
 
   function features(house, mkt) {
     const ref = referenceValue(house, mkt);
-    const r = ref ? mkt.sd ** 2 / (mkt.sd ** 2 + ref.variance) : 0;
-    const gap = ref ? Math.log(ref.waarde / house.vraagprijs) - mkt.premium : 0;
+    const base = overbid(house.regio, house.type), sd = SPREAD[house.type] || SPREAD.totaal;
+    const r = ref ? sd ** 2 / (sd ** 2 + ref.variance) : 0;
+    const gap = ref ? Math.log(ref.waarde / house.vraagprijs) - base : 0;
     return {
-      x: [1, r * gap, { rustig: -1, druk: 1 }[house.drukte] || 0,
-        house.verlaagd ? 1 : 0, house.lang ? 1 : 0, house.vanaf ? 1 : 0],
-      k2: 1 - r, // aandeel van de onzekerheid dat na de referenties overblijft
+      x: [1, r * gap, { rustig: -1, druk: 1 }[house.drukte] || 0, house.verlaagd ? 1 : 0,
+        DURATION[house.looptijd] || 0, house.vanaf ? 1 : 0, house.matig ? 1 : 0],
+      base,
+      // Ruis ten opzichte van een tussenwoning zonder referenties.
+      k2: (1 - r) * (sd / SPREAD.tussen) ** 2,
       ref,
     };
   }
@@ -152,7 +166,7 @@
   function learn(sold, settings, now) {
     const mkt = market(settings);
     const priors = Object.values(PRIORS);
-    const s2 = mkt.sd ** 2 - PRIORS.regio[1] ** 2;
+    const s2 = SPREAD.tussen ** 2 - PRIORS.regio[1] ** 2;
     const m0 = priors.map(p => p[0]);
     const P0 = priors.map((p, i) => priors.map((_, j) => (i === j ? s2 / p[1] ** 2 : 0)));
     const P = P0.map(r => r.slice());
@@ -160,8 +174,8 @@
     let n = 0, sum = dot(m0, h);
     for (const house of sold) {
       if (!(house.verkoopprijs > 0) || !(house.vraagprijs > 0)) continue;
-      const { x, k2 } = features(house, mkt);
-      const y = Math.log(house.verkoopprijs / house.vraagprijs) - mkt.premium;
+      const { x, k2, base } = features(house, mkt);
+      const y = Math.log(house.verkoopprijs / house.vraagprijs) - base;
       const age = Math.pow(0.5, monthsBetween(house.datum, now || new Date()) / HALF_LIFE_MONTHS);
       const w = age / k2;
       for (let i = 0; i < x.length; i++) {
@@ -179,8 +193,8 @@
 
   // ---------- Voorspellen ----------
   function predict(house, model) {
-    const { x, k2, ref } = features(house, model.mkt);
-    const loc = model.mkt.premium + dot(x, model.mean);
+    const { x, k2, ref, base } = features(house, model.mkt);
+    const loc = base + dot(x, model.mean);
     const scale = Math.sqrt(model.scale2 * (k2 + dot(x, mul(model.V, x))));
     const ask = house.vraagprijs;
     return {
@@ -221,9 +235,9 @@
     const p = predict(house, model);
     return {
       laag: Math.round(p.bod(0.1)), midden: Math.round(p.bod(0.5)), hoog: Math.round(p.bod(0.9)),
-      simpel: Math.round(house.vraagprijs * Math.exp(model.mkt.premium)),
+      simpel: Math.round(house.vraagprijs * Math.exp(overbid(house.regio, house.type))),
     };
   }
 
-  return { DEFAULT_MARKET, PRIORS, tCdf, tQuantile, market, referenceValue, learn, predict, advise, score, freeze };
+  return { DEFAULT_MARKET, MARKT, PRIORS, overbid, tCdf, tQuantile, market, referenceValue, learn, predict, advise, score, freeze };
 });

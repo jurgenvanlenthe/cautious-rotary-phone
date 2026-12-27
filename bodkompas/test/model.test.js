@@ -20,10 +20,29 @@ test('t-verdeling klopt met tabelwaarden', () => {
   near(B.tCdf(-1.812, 10), 0.05, 1e-3);
 });
 
-test('zonder extra informatie volgt het model de landelijke cijfers', () => {
-  const p = B.predict(house(), B.learn([], {}, NOW));
-  near(p.bod(0.5) / 400000, 1.048, 0.001, 'mediaan');
-  near(1 - p.kans(400000), 0.705, 0.01, 'aandeel boven vraagprijs');
+test('zonder extra informatie volgt het model de NVM-cijfers', () => {
+  const model = B.learn([], {}, NOW), nl = B.MARKT.regios.Nederland;
+  for (const type of ['tussen', 'hoek', 'kap', 'app', 'totaal']) {
+    const p = B.predict(house({ type }), model);
+    near(p.bod(0.5) / 400000, 1 + nl[type][0] / 100, 0.001, `mediaan ${type}`);
+    near(1 - p.kans(400000), nl[type][1] / 100, 0.05, `aandeel boven vraagprijs ${type}`);
+  }
+});
+
+test('marktcijfers zijn volledig en aannemelijk', () => {
+  assert.equal(Object.keys(B.MARKT.regios).length, 41);
+  for (const [naam, r] of Object.entries(B.MARKT.regios)) for (const [t, [over, boven, n]] of Object.entries(r)) {
+    assert.ok(over > -10 && over < 20 && boven >= 0 && boven <= 100 && n > 0, `${naam} ${t}`);
+    const o = Math.exp(B.overbid(naam, t)) - 1;
+    assert.ok(o > -0.03 && o < 0.12, `${naam} ${t} ${o}`);
+  }
+});
+
+test('kleine regio wordt afgezwakt, grote regio vrijwel niet', () => {
+  const pct = (r, t) => 100 * (Math.exp(B.overbid(r, t)) - 1), raw = (r, t) => B.MARKT.regios[r][t][0];
+  assert.ok(pct('Delfzijl en omgeving', 'tussen') < raw('Delfzijl en omgeving', 'tussen') - 3);
+  near(pct('Utrecht', 'tussen'), raw('Utrecht', 'tussen'), 0.2);
+  assert.equal(B.overbid('Bestaat niet', 'tussen'), B.overbid('Nederland', 'tussen'));
 });
 
 test('kans en bod zijn elkaars omgekeerde en stijgen', () => {
@@ -63,7 +82,7 @@ test('advies gaat nooit boven het eigen maximum', () => {
 test('kenmerken werken in de verwachte richting', () => {
   const m = B.learn([], {}, NOW), mid = o => B.predict(house(o), m).bod(0.5);
   assert.ok(mid({ drukte: 'druk' }) > mid() && mid() > mid({ drukte: 'rustig' }));
-  assert.ok(mid({ verlaagd: true }) < mid() && mid({ lang: true }) < mid() && mid({ vanaf: true }) > mid());
+  assert.ok(mid({ verlaagd: true }) < mid() && mid({ looptijd: 'half' }) < mid({ looptijd: 'kort' }) && mid({ matig: true }) < mid() && mid({ vanaf: true }) > mid());
 });
 
 test('score gebruikt alleen vastgelegde voorspellingen', () => {
