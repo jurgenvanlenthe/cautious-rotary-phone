@@ -121,6 +121,7 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px;max-width:75ch}
     <button id="saveProfile" disabled>Zoekprofiel opslaan</button>
   </form>
   <table class="stack"><thead><tr><th>Woningtype</th><th class="num" id="priceHead">Richtprijs</th><th class="num">Gemiddeld overbod</th><th class="num">Boven vraagprijs verkocht</th><th class="num">Verkooptijd</th></tr></thead><tbody id="types"></tbody></table>
+  <p id="level" hidden></p>
   <p class="note" id="typesNote"></p>
 </section>
 
@@ -232,6 +233,11 @@ function drawProfile() {
   const r = B.MARKT.regios[p.regio] || B.MARKT.regios.Nederland;
   $('priceHead').textContent = p.m2 ? `Richtprijs bij ${p.m2} m²` : 'Mediane prijs';
   $('types').innerHTML = Object.keys(NAMES).filter(t => t !== 'app' || p.app).map(t => `<tr><td data-l="Type"><b>${NAMES[t]}</b></td><td data-l="Richtprijs" class="num">${about(p.m2 ? B.typicalPrice(p.regio, t, p.m2) : r[t][3])}${p.m2 ? `<br><small>mediaan ${about(r[t][3])}, ${Math.round(r[t][3] / r[t][4])} m²</small>` : ''}</td><td data-l="Overbod" class="num">${pct(r[t][0] / 100, 1)}</td><td data-l="Boven vraagprijs" class="num">${pct(r[t][1] / 100)}</td><td data-l="Verkooptijd" class="num">${r[t][5]} dagen</td></tr>`).join('');
+  // Hoe verhouden de gevolgde huizen zich tot de richtprijs voor hun regio, type en grootte?
+  const logs = houses.filter(h => h.m2 && NAMES[h.type]).map(h => Math.log(h.vraagprijs / B.typicalPrice(h.regio, h.type, h.m2)));
+  const diff = logs.length ? Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length) - 1 : 0;
+  $('level').hidden = logs.length < 3 || Math.abs(diff) < 0.05;
+  $('level').textContent = `Let op: de huizen in je logboek vragen gemiddeld ${pct(Math.abs(diff))} ${diff > 0 ? 'meer' : 'minder'} dan deze richtprijzen.`;
   $('typesNote').textContent = `${p.regio === 'Nederland' ? 'Heel Nederland' : 'NVM-regio ' + p.regio}, ${B.MARKT.kwartaal}.` + (p.m2 ? ' De richtprijs is een grove schatting, omgerekend vanaf de mediane woning. Per plaats en wijk zijn de verschillen groot.' : '');
 }
 function touched() { state.example = false; update(); }
@@ -310,6 +316,7 @@ function renderAll() {
   $('state').hidden = !$('state').textContent;
   $('rows').innerHTML = list.map(h => { const v = h.voorspelling || {}, id = esc(h.id);
     return `<tr><td data-l="Huis"><b>${esc(h.adres || 'Zonder adres')}</b><br><small>${esc(h.datum)}${misses(h)?.length ? ', buiten zoekprofiel' : ''}</small></td><td data-l="Vraagprijs" class="num">${eur(h.vraagprijs)}</td><td data-l="Voorspeld" class="num">${about(v.midden || 0)}</td><td data-l="Marge (80%)" class="num">${about(v.laag || 0)} tot ${about(v.hoog || 0)}</td><td data-l="Verkocht voor"><form data-sold="${id}"><input inputmode="numeric" aria-label="Verkoopprijs" id="s-${id}" value="${group(h.verkoopprijs)}"><button>Bewaar</button></form></td><td data-l=""><div class="row"><button type="button" data-open="${id}">Open</button><button type="button" data-remove="${id}">Verwijder</button></div></td></tr>`; }).join('');
+  drawProfile();
   const s = B.score(houses), m = B.learn(sold(), settings);
   $('scoreTitle').textContent = s.n ? (s.n < 10 ? 'Nog te vroeg om op te vertrouwen' : s.fout < s.foutSimpel ? 'Het model verslaat de vuistregel' : 'De vuistregel is nog even goed') : 'Hoe betrouwbaar is het al?';
   $('scoreText').textContent = !s.n ? 'Dat zie je hier zodra je bij opgeslagen huizen de echte verkoopprijs invult. De voorspelling wordt bij het opslaan vastgezet, dus achteraf bijsturen kan niet.'
